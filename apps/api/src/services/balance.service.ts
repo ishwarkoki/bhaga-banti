@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm';
 import { db } from '../config/database.js';
 import { logger, toLogError } from '../config/logger.js';
-import { groups, settlements } from '../db/schema/index.js';
+import { groups, settlements } from '@bhaga/db';
 import { AppError } from '../middleware/error.js';
-import { ERROR_MESSAGES } from '../utils/constants.js';
+import { ERROR_MESSAGES } from '@bhaga/shared/constants';
 import { GroupService } from './group.service.js';
 import { ExpenseService } from './expense.service.js';
-import { simplifyDebts, Balance, Transaction } from '../utils/calculations.js';
+import { simplifyDebts, Balance, Transaction } from '@bhaga/shared/calculations';
 
 export class BalanceService {
   /**

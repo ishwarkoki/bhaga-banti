@@ -47,10 +47,16 @@ Relevant directories:
   - auth, database, email, swagger
 - `src/middleware`
   - auth, errors, validation, rate limiting
-- `src/db/schema`
-  - Drizzle table definitions and relations
 - `src/utils`
-  - validators, constants, calculations, helpers
+  - Node-only helpers (`helpers.ts`)
+
+Monorepo layout (pnpm workspace; the API lives in `apps/api`, package `@bhaga/api`). Internal packages have no build step; their `exports` point at `.ts` source:
+
+- `packages/db` (`@bhaga/db`): Drizzle schema (`src/schema`), `drizzle.config.ts`, and the `db:*` scripts (root `pnpm db:*` passes through)
+- `packages/shared` (`@bhaga/shared`): runtime-agnostic Zod validators, constants, calculations; import via `@bhaga/shared/validators` etc. No `node:` or `process.env`
+- `packages/config` (`@bhaga/config`): `tsconfig.base.json` and `eslint.base.mjs`
+
+Paths below that start with `src/` are relative to `apps/api`, except where noted. Schema and validators/constants/calculations paths mentioned later now live in the packages above. Note `app.ts` and `src/routes` exist now.
 
 ## What Is Actually Public Today
 

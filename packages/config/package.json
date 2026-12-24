@@ -1,0 +1,23 @@
+{
+  "name": "@bhaga/config",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./eslint.base": "./eslint.base.mjs"
+  },
+  "scripts": {
+    "typecheck": "echo \"nothing to typecheck\"",
+    "lint": "echo \"nothing to lint\"",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint-config-prettier": "^10.1.8",
+    "typescript-eslint": "^8.59.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.5"
+  }
+}

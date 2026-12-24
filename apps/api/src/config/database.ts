@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
-import * as schema from '../db/schema/index.js';
+import * as schema from '@bhaga/db';
 import { logger, toLogError } from './logger.js';
 
 const pool = new Pool({

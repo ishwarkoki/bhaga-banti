@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../config/database.js';
 import { sendEmail, emailTemplates } from '../config/email.js';
 import { logger, toLogError } from '../config/logger.js';
-import { users, groups, groupMembers } from '../db/schema/index.js';
+import { users, groups, groupMembers } from '@bhaga/db';
 
 export class EmailService {
   /**

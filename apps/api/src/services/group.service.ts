@@ -1,10 +1,10 @@
 import { eq, and, sql } from 'drizzle-orm';
 import { db } from '../config/database.js';
-import { groups, groupMembers } from '../db/schema/index.js';
+import { groups, groupMembers } from '@bhaga/db';
 import { AppError } from '../middleware/error.js';
-import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '../utils/constants.js';
+import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@bhaga/shared/constants';
 import { generateId } from '../utils/helpers.js';
-import type { CreateGroupInput, UpdateGroupInput, AddMemberInput } from '../utils/validators.js';
+import type { CreateGroupInput, UpdateGroupInput, AddMemberInput } from '@bhaga/shared/validators';
 
 export class GroupService {
   /**

@@ -6,7 +6,7 @@ import {
   idParamSchema,
   paginationSchema,
   groupIdParamSchema,
-} from '../utils/validators.js';
+} from '@bhaga/shared/validators';
 import { AppError } from '../middleware/error.js';
 
 export const SettlementController = {

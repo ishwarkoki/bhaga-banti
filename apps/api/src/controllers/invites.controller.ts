@@ -6,7 +6,7 @@ import {
   idParamSchema,
   groupIdParamSchema,
   tokenParamSchema,
-} from '../utils/validators.js';
+} from '@bhaga/shared/validators';
 import { AppError } from '../middleware/error.js';
 
 export const InviteController = {

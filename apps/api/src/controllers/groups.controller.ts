@@ -7,7 +7,7 @@ import {
   idParamSchema,
   paginationSchema,
   groupMemberParamSchema,
-} from '../utils/validators.js';
+} from '@bhaga/shared/validators';
 import { AppError } from '../middleware/error.js';
 
 export const GroupController = {

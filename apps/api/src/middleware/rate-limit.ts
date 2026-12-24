@@ -1,5 +1,5 @@
 import rateLimit from 'express-rate-limit';
-import { RATE_LIMITS } from '../utils/constants.js';
+import { RATE_LIMITS } from '@bhaga/shared/constants';
 
 // General rate limiter
 export const generalRateLimiter = rateLimit({

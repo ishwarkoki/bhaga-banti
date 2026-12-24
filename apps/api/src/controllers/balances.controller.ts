@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '../middleware/error.js';
 import { BalanceService } from '../services/balance.service.js';
-import { groupIdParamSchema } from '../utils/validators.js';
+import { groupIdParamSchema } from '@bhaga/shared/validators';
 import { AppError } from '../middleware/error.js';
 
 export const BalanceController = {

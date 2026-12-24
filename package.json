@@ -17,7 +17,11 @@
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:generate": "pnpm --filter @bhaga/db db:generate",
+    "db:migrate": "pnpm --filter @bhaga/db db:migrate",
+    "db:push": "pnpm --filter @bhaga/db db:push",
+    "db:studio": "pnpm --filter @bhaga/db db:studio"
   },
   "devDependencies": {
     "prettier": "^3.8.3",

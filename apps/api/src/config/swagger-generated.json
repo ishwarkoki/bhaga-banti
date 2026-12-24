@@ -14,7 +14,9 @@
     "/api/groups/{groupId}/balances": {
       "get": {
         "summary": "Get balances for a group",
-        "tags": ["Balances"],
+        "tags": [
+          "Balances"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -73,7 +75,9 @@
     "/api/groups/{groupId}/simplify": {
       "get": {
         "summary": "Get simplified debts for a group",
-        "tags": ["Balances"],
+        "tags": [
+          "Balances"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -132,7 +136,9 @@
     "/api/balances": {
       "get": {
         "summary": "Get user's total balance across all groups",
-        "tags": ["Balances"],
+        "tags": [
+          "Balances"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -180,7 +186,9 @@
     "/api/expenses": {
       "post": {
         "summary": "Create a new expense",
-        "tags": ["Expenses"],
+        "tags": [
+          "Expenses"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -192,7 +200,12 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["groupId", "amount", "description", "splits"],
+                "required": [
+                  "groupId",
+                  "amount",
+                  "description",
+                  "splits"
+                ],
                 "properties": {
                   "groupId": {
                     "type": "string",
@@ -228,7 +241,12 @@
                   },
                   "splitType": {
                     "type": "string",
-                    "enum": ["equal", "exact", "percentage", "shares"]
+                    "enum": [
+                      "equal",
+                      "exact",
+                      "percentage",
+                      "shares"
+                    ]
                   },
                   "splits": {
                     "type": "array",
@@ -274,7 +292,9 @@
     "/api/groups/{groupId}/expenses": {
       "get": {
         "summary": "Get expenses for a group",
-        "tags": ["Expenses"],
+        "tags": [
+          "Expenses"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -320,7 +340,9 @@
     "/api/expenses/{id}": {
       "get": {
         "summary": "Get expense by ID",
-        "tags": ["Expenses"],
+        "tags": [
+          "Expenses"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -348,7 +370,9 @@
       },
       "put": {
         "summary": "Update expense",
-        "tags": ["Expenses"],
+        "tags": [
+          "Expenses"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -409,7 +433,9 @@
       },
       "delete": {
         "summary": "Delete expense",
-        "tags": ["Expenses"],
+        "tags": [
+          "Expenses"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -439,7 +465,9 @@
     "/api/groups": {
       "post": {
         "summary": "Create a new group",
-        "tags": ["Groups"],
+        "tags": [
+          "Groups"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -451,7 +479,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name"],
+                "required": [
+                  "name"
+                ],
                 "properties": {
                   "name": {
                     "type": "string",
@@ -488,7 +518,9 @@
       },
       "get": {
         "summary": "Get all groups for current user",
-        "tags": ["Groups"],
+        "tags": [
+          "Groups"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -528,7 +560,9 @@
     "/api/groups/{id}": {
       "get": {
         "summary": "Get group by ID",
-        "tags": ["Groups"],
+        "tags": [
+          "Groups"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -559,7 +593,9 @@
       },
       "put": {
         "summary": "Update group",
-        "tags": ["Groups"],
+        "tags": [
+          "Groups"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -590,7 +626,12 @@
                   },
                   "defaultSplitType": {
                     "type": "string",
-                    "enum": ["equal", "exact", "percentage", "shares"]
+                    "enum": [
+                      "equal",
+                      "exact",
+                      "percentage",
+                      "shares"
+                    ]
                   }
                 }
               }
@@ -611,7 +652,9 @@
       },
       "delete": {
         "summary": "Delete group",
-        "tags": ["Groups"],
+        "tags": [
+          "Groups"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -641,7 +684,9 @@
     "/api/groups/{id}/members": {
       "get": {
         "summary": "Get group members",
-        "tags": ["Groups"],
+        "tags": [
+          "Groups"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -669,7 +714,9 @@
       },
       "post": {
         "summary": "Add member to group",
-        "tags": ["Groups"],
+        "tags": [
+          "Groups"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -692,7 +739,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["userId"],
+                "required": [
+                  "userId"
+                ],
                 "properties": {
                   "userId": {
                     "type": "string",
@@ -719,7 +768,9 @@
     "/api/groups/{id}/members/{userId}": {
       "delete": {
         "summary": "Remove member from group",
-        "tags": ["Groups"],
+        "tags": [
+          "Groups"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -758,7 +809,9 @@
     "/api/groups/{groupId}/invites": {
       "post": {
         "summary": "Create invite for a group",
-        "tags": ["Invites"],
+        "tags": [
+          "Invites"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -824,7 +877,9 @@
       },
       "get": {
         "summary": "Get pending invites for a group",
-        "tags": ["Invites"],
+        "tags": [
+          "Invites"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -854,7 +909,9 @@
     "/api/invites/{token}": {
       "get": {
         "summary": "Validate an invite token",
-        "tags": ["Invites"],
+        "tags": [
+          "Invites"
+        ],
         "parameters": [
           {
             "in": "path",
@@ -907,7 +964,9 @@
     "/api/invites/{token}/accept": {
       "post": {
         "summary": "Accept an invite and join group",
-        "tags": ["Invites"],
+        "tags": [
+          "Invites"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -957,7 +1016,9 @@
     "/api/invites/{id}": {
       "delete": {
         "summary": "Revoke an invite",
-        "tags": ["Invites"],
+        "tags": [
+          "Invites"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -987,7 +1048,9 @@
     "/api/settlements": {
       "post": {
         "summary": "Record a settlement",
-        "tags": ["Settlements"],
+        "tags": [
+          "Settlements"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -999,7 +1062,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["groupId", "toUserId", "amount"],
+                "required": [
+                  "groupId",
+                  "toUserId",
+                  "amount"
+                ],
                 "properties": {
                   "groupId": {
                     "type": "string",
@@ -1015,7 +1082,12 @@
                   },
                   "method": {
                     "type": "string",
-                    "enum": ["cash", "upi", "bank_transfer", "other"]
+                    "enum": [
+                      "cash",
+                      "upi",
+                      "bank_transfer",
+                      "other"
+                    ]
                   },
                   "notes": {
                     "type": "string"
@@ -1041,7 +1113,9 @@
     "/api/groups/{groupId}/settlements": {
       "get": {
         "summary": "Get settlements for a group",
-        "tags": ["Settlements"],
+        "tags": [
+          "Settlements"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -1087,7 +1161,9 @@
     "/api/settlements/user": {
       "get": {
         "summary": "Get settlements involving current user",
-        "tags": ["Settlements"],
+        "tags": [
+          "Settlements"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -1150,7 +1226,9 @@
     "/api/settlements/{id}": {
       "delete": {
         "summary": "Delete a settlement",
-        "tags": ["Settlements"],
+        "tags": [
+          "Settlements"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -1182,7 +1260,9 @@
     },
     "/": {
       "get": {
-        "tags": ["System"],
+        "tags": [
+          "System"
+        ],
         "summary": "Get service entrypoint metadata",
         "security": [],
         "responses": {
@@ -1194,7 +1274,9 @@
     },
     "/health": {
       "get": {
-        "tags": ["System"],
+        "tags": [
+          "System"
+        ],
         "summary": "Health check",
         "security": [],
         "responses": {
@@ -1206,7 +1288,9 @@
     },
     "/api/auth/sign-up/email": {
       "post": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Sign up with email and password",
         "security": [],
         "responses": {
@@ -1218,7 +1302,9 @@
     },
     "/api/auth/sign-in/email": {
       "post": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Sign in with email and password",
         "security": [],
         "responses": {
@@ -1230,7 +1316,9 @@
     },
     "/api/auth/sign-in/social": {
       "post": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Start social login",
         "security": [],
         "requestBody": {
@@ -1239,11 +1327,16 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["provider", "callbackURL"],
+                "required": [
+                  "provider",
+                  "callbackURL"
+                ],
                 "properties": {
                   "provider": {
                     "type": "string",
-                    "enum": ["google"]
+                    "enum": [
+                      "google"
+                    ]
                   },
                   "callbackURL": {
                     "type": "string"
@@ -1262,7 +1355,9 @@
     },
     "/api/auth/get-session": {
       "get": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Get current session",
         "responses": {
           "200": {
@@ -1271,7 +1366,9 @@
         }
       },
       "post": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Get current session (POST)",
         "responses": {
           "200": {
@@ -1282,7 +1379,9 @@
     },
     "/api/auth/sign-out": {
       "post": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Sign out",
         "responses": {
           "200": {

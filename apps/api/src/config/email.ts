@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import nodemailer from 'nodemailer';
-import { APP_NAME } from '../utils/constants.js';
+import { APP_NAME } from '@bhaga/shared/constants';
 import { logger, toLogError } from './logger.js';
 
 function isEmailConfigured(): boolean {

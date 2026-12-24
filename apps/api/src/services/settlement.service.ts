@@ -1,13 +1,13 @@
 import { eq, and, desc, sql } from 'drizzle-orm';
 import { db } from '../config/database.js';
 import { logger, toLogError } from '../config/logger.js';
-import { settlements, groups, groupMembers } from '../db/schema/index.js';
+import { settlements, groups, groupMembers } from '@bhaga/db';
 import { AppError } from '../middleware/error.js';
-import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '../utils/constants.js';
+import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@bhaga/shared/constants';
 import { generateId } from '../utils/helpers.js';
 import { GroupService } from './group.service.js';
 import { EmailService } from './email.service.js';
-import type { CreateSettlementInput } from '../utils/validators.js';
+import type { CreateSettlementInput } from '@bhaga/shared/validators';
 
 type SettlementDetails = {
   id: string;

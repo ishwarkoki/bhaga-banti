@@ -1,9 +1,9 @@
 import { eq, and, gt, sql } from 'drizzle-orm';
 import { db } from '../config/database.js';
 import { logger, toLogError } from '../config/logger.js';
-import { invitations, groups, groupMembers, users } from '../db/schema/index.js';
+import { invitations, groups, groupMembers, users } from '@bhaga/db';
 import { AppError } from '../middleware/error.js';
-import { ERROR_MESSAGES, SUCCESS_MESSAGES, INVITE_EXPIRY_DAYS } from '../utils/constants.js';
+import { ERROR_MESSAGES, SUCCESS_MESSAGES, INVITE_EXPIRY_DAYS } from '@bhaga/shared/constants';
 import { generateId, generateToken, addDays } from '../utils/helpers.js';
 import { GroupService } from './group.service.js';
 import { EmailService } from './email.service.js';

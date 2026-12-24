@@ -1,5 +1,5 @@
 import swaggerJsdoc from 'swagger-jsdoc';
-import { APP_NAME, APP_DESCRIPTION } from '../src/utils/constants.js';
+import { APP_NAME, APP_DESCRIPTION } from '@bhaga/shared/constants';
 import fs from 'fs';
 import path from 'path';
 
