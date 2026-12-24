@@ -3,3 +3,5 @@ coverage
 node_modules
 .secrets
 secrets.json
+pnpm-lock.yaml
+.claude

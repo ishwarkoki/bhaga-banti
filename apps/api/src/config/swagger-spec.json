@@ -18,9 +18,7 @@
   "paths": {
     "/": {
       "get": {
-        "tags": [
-          "System"
-        ],
+        "tags": ["System"],
         "summary": "Get service entrypoint metadata",
         "security": [],
         "responses": {
@@ -61,9 +59,7 @@
     },
     "/health": {
       "get": {
-        "tags": [
-          "System"
-        ],
+        "tags": ["System"],
         "summary": "Health check",
         "security": [],
         "responses": {
@@ -96,9 +92,7 @@
     },
     "/api/auth/sign-up/email": {
       "post": {
-        "tags": [
-          "Authentication"
-        ],
+        "tags": ["Authentication"],
         "summary": "Sign up with email and password",
         "security": [],
         "requestBody": {
@@ -107,11 +101,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "name",
-                  "email",
-                  "password"
-                ],
+                "required": ["name", "email", "password"],
                 "properties": {
                   "name": {
                     "type": "string",
@@ -149,9 +139,7 @@
     },
     "/api/auth/sign-in/email": {
       "post": {
-        "tags": [
-          "Authentication"
-        ],
+        "tags": ["Authentication"],
         "summary": "Sign in with email and password",
         "security": [],
         "requestBody": {
@@ -160,10 +148,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "email",
-                  "password"
-                ],
+                "required": ["email", "password"],
                 "properties": {
                   "email": {
                     "type": "string",
@@ -196,9 +181,7 @@
     },
     "/api/auth/sign-in/social": {
       "post": {
-        "tags": [
-          "Authentication"
-        ],
+        "tags": ["Authentication"],
         "summary": "Start social login",
         "description": "Initiates the OAuth flow. For Google, this starts a browser redirect and is better tested from a browser/client app than Swagger.",
         "security": [],
@@ -213,16 +196,11 @@
               },
               "schema": {
                 "type": "object",
-                "required": [
-                  "provider",
-                  "callbackURL"
-                ],
+                "required": ["provider", "callbackURL"],
                 "properties": {
                   "provider": {
                     "type": "string",
-                    "enum": [
-                      "google"
-                    ],
+                    "enum": ["google"],
                     "example": "google"
                   },
                   "callbackURL": {
@@ -263,9 +241,7 @@
     },
     "/api/auth/get-session": {
       "get": {
-        "tags": [
-          "Authentication"
-        ],
+        "tags": ["Authentication"],
         "summary": "Get current session",
         "responses": {
           "200": {
@@ -274,9 +250,7 @@
         }
       },
       "post": {
-        "tags": [
-          "Authentication"
-        ],
+        "tags": ["Authentication"],
         "summary": "Get current session",
         "description": "POST is also supported by Better Auth for session refresh scenarios.",
         "responses": {
@@ -288,9 +262,7 @@
     },
     "/api/auth/sign-out": {
       "post": {
-        "tags": [
-          "Authentication"
-        ],
+        "tags": ["Authentication"],
         "summary": "Sign out current user",
         "responses": {
           "200": {
@@ -368,12 +340,7 @@
           },
           "defaultSplitType": {
             "type": "string",
-            "enum": [
-              "equal",
-              "exact",
-              "percentage",
-              "shares"
-            ]
+            "enum": ["equal", "exact", "percentage", "shares"]
           },
           "currency": {
             "type": "string",
@@ -440,12 +407,7 @@
           },
           "splitType": {
             "type": "string",
-            "enum": [
-              "equal",
-              "exact",
-              "percentage",
-              "shares"
-            ]
+            "enum": ["equal", "exact", "percentage", "shares"]
           },
           "notes": {
             "type": "string",
@@ -550,12 +512,7 @@
           },
           "method": {
             "type": "string",
-            "enum": [
-              "cash",
-              "upi",
-              "bank_transfer",
-              "other"
-            ]
+            "enum": ["cash", "upi", "bank_transfer", "other"]
           },
           "notes": {
             "type": "string",
@@ -592,12 +549,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "pending",
-              "accepted",
-              "expired",
-              "revoked"
-            ]
+            "enum": ["pending", "accepted", "expired", "revoked"]
           },
           "expiresAt": {
             "type": "string",

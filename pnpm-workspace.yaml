@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Dependency build scripts: esbuild is needed by tsx/drizzle-kit; scarf is telemetry only.
+allowBuilds:
+  esbuild: true
+  '@scarf/scarf': false
+  dotenv: false
+  skills: false

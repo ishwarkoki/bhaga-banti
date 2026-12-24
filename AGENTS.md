@@ -332,3 +332,14 @@ Use the code as source of truth in this priority order:
 5. swagger config for shared OpenAPI component shapes
 
 If any of those disagree, document the disagreement instead of silently picking one.
+
+## Model routing for agents
+
+- The orchestrator session should run on Opus. The user selects it with `/model opus`; it cannot be forced from repo files.
+- The orchestrator plans, splits work into small slices, and delegates by difficulty:
+  - simple or mechanical work -> `simple-worker` (Haiku)
+  - bounded work needing reasoning -> `reasoning-worker` (Sonnet)
+  - complex, multi-step, or architectural work -> `complex-architect` (Opus)
+- The orchestrator itself reviews results and runs `pnpm check` after every slice.
+- Subagent definitions live in `.claude/agents/`.
+- Model aliases (`haiku`, `sonnet`, `opus`) resolve to the newest model of that tier.
