@@ -2,8 +2,7 @@
   "mcpServers": {
     "cloudflare": {
       "type": "http",
-      "url": "https://mcp.cloudflare.com/mcp",
-      "tools": ["*"]
+      "url": "https://mcp.cloudflare.com/mcp"
     }
   }
 }
