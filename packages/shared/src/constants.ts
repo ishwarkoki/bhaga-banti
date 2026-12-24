@@ -83,6 +83,8 @@ export const ERROR_MESSAGES = {
   GROUP_ACCESS_DENIED:
     'You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ',
   ALREADY_MEMBER: 'User is already a member / ସଦସ୍ୟ ପୂର୍ବରୁ ଗ୍ରୁପ୍ ରେ ଅଛନ୍ତି',
+  NOT_A_MEMBER: 'User is not a member of this group / ବ୍ୟବହାରକାରୀ ଏହି ଗ୍ରୁପ୍ ର ସଦସ୍ୟ ନୁହଁନ୍ତି',
+  USER_NOT_FOUND: 'User not found / ବ୍ୟବହାରକାରୀ ମିଳିଲେ ନାହିଁ',
 
   // Expenses
   EXPENSE_NOT_FOUND: 'Expense not found / ଖର୍ଚ୍ଚ ମିଳୁନାହିଁ',

@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import * as schema from '@bhaga/db';
+import { ERROR_MESSAGES } from '@bhaga/shared/constants';
 import {
   UNKNOWN_UUID,
   createClient,
@@ -9,13 +9,31 @@ import {
   createUser,
   emails,
   getDb,
+  isHono,
   label,
+  ported,
+  schema,
   settle,
   snap,
   verbs,
   type Client,
+  type ClientResponse,
   type TestUser,
 } from './harness.js';
+
+/** FIXED in Hono: an unknown group is 404 (existence checked before membership). */
+function expectUnknownGroup(res: ClientResponse) {
+  if (isHono()) {
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({
+      success: false,
+      error: ERROR_MESSAGES.GROUP_NOT_FOUND,
+      message: ERROR_MESSAGES.GROUP_NOT_FOUND,
+    });
+  } else {
+    expect(res.status).toBe(403);
+  }
+}
 
 let api: Client;
 let http: ReturnType<typeof verbs>;
@@ -182,10 +200,11 @@ describe('GET /api/groups/:id', () => {
   // CHARACTERIZATION (suspected bug): a group that does not exist answers 403, never 404,
   // because the membership check runs first (group.service.ts:47-53). The 404 at :81-83
   // is effectively unreachable. Arguably deliberate (no existence leak) but undocumented.
+  // FIXED in Hono: 404 GROUP_NOT_FOUND (see expectUnknownGroup).
   it('unknown group id -> 403 (not 404)', async () => {
     const res = await http.get(`/api/groups/${UNKNOWN_UUID}`, alice.id);
-    expect(res.status).toBe(403);
-    expect(snap(res)).toMatchSnapshot();
+    expectUnknownGroup(res);
+    if (!isHono()) expect(snap(res)).toMatchSnapshot();
   });
 });
 
@@ -222,9 +241,9 @@ describe('PUT /api/groups/:id', () => {
   });
 
   // CHARACTERIZATION (suspected bug): unknown group is 403, not 404 (group.service.ts:157-163).
+  // FIXED in Hono: 404.
   it('unknown group -> 403 (not 404)', async () => {
-    const res = await http.put(`/api/groups/${UNKNOWN_UUID}`, alice.id, { name: 'x' });
-    expect(res.status).toBe(403);
+    expectUnknownGroup(await http.put(`/api/groups/${UNKNOWN_UUID}`, alice.id, { name: 'x' }));
   });
 
   it.each([
@@ -245,28 +264,31 @@ describe('PUT /api/groups/:id', () => {
 });
 
 describe('DELETE /api/groups/:id', () => {
-  it('admin deletes the group; members, expenses and splits cascade', async () => {
-    const groupId = await createGroup(api, alice.id, 'Alpha', [bob.id]);
-    await createExpense(api, alice.id, {
-      groupId,
-      amount: 10,
-      splits: [
-        { userId: alice.id, amount: 5 },
-        { userId: bob.id, amount: 5 },
-      ],
-    });
+  it.skipIf(!ported('expenses'))(
+    'admin deletes the group; members, expenses and splits cascade',
+    async () => {
+      const groupId = await createGroup(api, alice.id, 'Alpha', [bob.id]);
+      await createExpense(api, alice.id, {
+        groupId,
+        amount: 10,
+        splits: [
+          { userId: alice.id, amount: 5 },
+          { userId: bob.id, amount: 5 },
+        ],
+      });
 
-    const res = await http.del(`/api/groups/${groupId}`, alice.id);
-    expect(res.status).toBe(200);
-    expect(snap(res)).toMatchSnapshot();
+      const res = await http.del(`/api/groups/${groupId}`, alice.id);
+      expect(res.status).toBe(200);
+      expect(snap(res)).toMatchSnapshot();
 
-    const db = getDb();
-    expect(await db.select().from(schema.groups)).toHaveLength(0);
-    expect(await db.select().from(schema.groupMembers)).toHaveLength(0);
-    expect(await db.select().from(schema.expenses)).toHaveLength(0);
-    expect(await db.select().from(schema.expenseSplits)).toHaveLength(0);
-    expect((await http.get(`/api/groups/${groupId}`, alice.id)).status).toBe(403);
-  });
+      const db = getDb();
+      expect(await db.select().from(schema.groups)).toHaveLength(0);
+      expect(await db.select().from(schema.groupMembers)).toHaveLength(0);
+      expect(await db.select().from(schema.expenses)).toHaveLength(0);
+      expect(await db.select().from(schema.expenseSplits)).toHaveLength(0);
+      expectUnknownGroup(await http.get(`/api/groups/${groupId}`, alice.id));
+    },
+  );
 
   it('403 for a regular member (group survives)', async () => {
     const groupId = await createGroup(api, alice.id, 'Alpha', [bob.id]);
@@ -285,8 +307,9 @@ describe('DELETE /api/groups/:id', () => {
     expect((await http.del('/api/groups/nope', alice.id)).status).toBe(400);
   });
 
+  // FIXED in Hono: 404.
   it('unknown group -> 403 (not 404)', async () => {
-    expect((await http.del(`/api/groups/${UNKNOWN_UUID}`, alice.id)).status).toBe(403);
+    expectUnknownGroup(await http.del(`/api/groups/${UNKNOWN_UUID}`, alice.id));
   });
 });
 
@@ -309,8 +332,9 @@ describe('GET /api/groups/:id/members', () => {
     expect((await http.get('/api/groups/nope/members', alice.id)).status).toBe(400);
   });
 
+  // FIXED in Hono: 404.
   it('unknown group -> 403 (not 404)', async () => {
-    expect((await http.get(`/api/groups/${UNKNOWN_UUID}/members`, alice.id)).status).toBe(403);
+    expectUnknownGroup(await http.get(`/api/groups/${UNKNOWN_UUID}/members`, alice.id));
   });
 });
 
@@ -318,17 +342,25 @@ describe('POST /api/groups/:id/members', () => {
   it('admin adds an existing user as a regular member', async () => {
     const groupId = await createGroup(api, alice.id, 'Alpha');
     const res = await http.post(`/api/groups/${groupId}/members`, alice.id, { userId: bob.id });
-    expect(res.status).toBe(200); // note: 200, not 201
-    expect(snap(res)).toMatchSnapshot();
+    // FIXED in Hono: 201 Created (Express: 200). The body is identical.
+    expect(res.status).toBe(isHono() ? 201 : 200);
+    expect({ ...snap(res), status: 200 }).toMatchSnapshot();
   });
 
   // CHARACTERIZATION (suspected bug): EmailService.notifyAddedToGroup exists but is never
   // called, so added members get no email (group.service.ts:205-239).
+  // FIXED in Hono: the added user is emailed via c.executionCtx.waitUntil (non-blocking).
   it('does not email the added user', async () => {
     const groupId = await createGroup(api, alice.id, 'Alpha');
     await http.post(`/api/groups/${groupId}/members`, alice.id, { userId: bob.id });
     await settle();
-    expect(emails).toHaveLength(0);
+    if (isHono()) {
+      expect(emails).toHaveLength(1);
+      expect(emails[0]).toMatchObject({ to: bob.email, subject: "You've been added to Alpha" });
+      expect(emails[0].html).toContain('Alice has added you to the group "Alpha"');
+    } else {
+      expect(emails).toHaveLength(0);
+    }
   });
 
   it('403 for a regular member', async () => {
@@ -347,15 +379,32 @@ describe('POST /api/groups/:id/members', () => {
   it('400 when the user is already a member', async () => {
     const groupId = await createGroup(api, alice.id, 'Alpha', [bob.id]);
     const res = await http.post(`/api/groups/${groupId}/members`, alice.id, { userId: bob.id });
-    expect(res.status).toBe(400);
-    expect(snap(res)).toMatchSnapshot();
+    // FIXED in Hono: 409 Conflict (unique index on group_id, user_id). Same body.
+    expect(res.status).toBe(isHono() ? 409 : 400);
+    expect({ ...snap(res), status: 400 }).toMatchSnapshot();
   });
 
   it('400 when userId is missing', async () => {
     const groupId = await createGroup(api, alice.id, 'Alpha');
     const res = await http.post(`/api/groups/${groupId}/members`, alice.id, {});
     expect(res.status).toBe(400);
-    expect(snap(res)).toMatchSnapshot();
+    if (isHono()) {
+      // FIXED in Hono: userId is validated by zod like every other input.
+      expect(res.body).toEqual({
+        success: false,
+        error: 'Validation Error',
+        message: 'userId: Invalid input: expected string, received undefined',
+      });
+    } else {
+      expect(snap(res)).toMatchSnapshot();
+    }
+  });
+
+  it.skipIf(!isHono())('400 when userId is not a uuid (Hono only)', async () => {
+    const groupId = await createGroup(api, alice.id, 'Alpha');
+    const res = await http.post(`/api/groups/${groupId}/members`, alice.id, { userId: 'nope' });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('userId: Invalid UUID');
   });
 
   it('400 for a malformed group id', async () => {
@@ -367,20 +416,23 @@ describe('POST /api/groups/:id/members', () => {
   // CHARACTERIZATION (suspected bug): `userId` in the body is not validated (no zod schema;
   // addMemberSchema with `email` is unused) and the user's existence is not checked, so an
   // unknown id hits the FK constraint and surfaces as a 500 (group.controller.ts addMember).
+  // FIXED in Hono: 404 USER_NOT_FOUND.
   it('unknown userId -> 500 (FK violation, not a 4xx)', async () => {
     const groupId = await createGroup(api, alice.id, 'Alpha');
     const res = await http.post(`/api/groups/${groupId}/members`, alice.id, {
       userId: UNKNOWN_UUID,
     });
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(isHono() ? 404 : 500);
     expect(res.body.success).toBe(false);
+    if (isHono()) expect(res.body.error).toBe(ERROR_MESSAGES.USER_NOT_FOUND);
   });
 
+  // FIXED in Hono: 404.
   it('unknown group -> 403 (not 404)', async () => {
     const res = await http.post(`/api/groups/${UNKNOWN_UUID}/members`, alice.id, {
       userId: bob.id,
     });
-    expect(res.status).toBe(403);
+    expectUnknownGroup(res);
   });
 });
 
@@ -416,28 +468,33 @@ describe('DELETE /api/groups/:id/members/:userId', () => {
 
   // CHARACTERIZATION (suspected bug): removing a user that is not a member is a silent
   // success (delete matches 0 rows) instead of 404 (group.service.ts:259-261).
+  // FIXED in Hono: 404 NOT_A_MEMBER.
   it('removing a non-member is a silent 200', async () => {
     const groupId = await createGroup(api, alice.id, 'Alpha');
     const res = await http.del(`/api/groups/${groupId}/members/${dave.id}`, alice.id);
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(isHono() ? 404 : 200);
+    if (isHono()) expect(res.body.error).toBe(ERROR_MESSAGES.NOT_A_MEMBER);
   });
 
   // CHARACTERIZATION (suspected bug): removing a member leaves their expenses/splits behind,
   // so they keep showing up in group balances (group.service.ts:259-261).
-  it('removed member still appears in group balances', async () => {
-    const groupId = await createGroup(api, alice.id, 'Alpha', [bob.id]);
-    await createExpense(api, alice.id, {
-      groupId,
-      amount: 10,
-      splits: [
-        { userId: alice.id, amount: 5 },
-        { userId: bob.id, amount: 5 },
-      ],
-    });
-    await http.del(`/api/groups/${groupId}/members/${bob.id}`, alice.id);
-    const res = await http.get(`/api/groups/${groupId}/balances`, alice.id);
-    expect(res.body.data.balances.map((b: { userId: string }) => b.userId)).toContain(bob.id);
-  });
+  it.skipIf(!ported('expenses', 'balances'))(
+    'removed member still appears in group balances',
+    async () => {
+      const groupId = await createGroup(api, alice.id, 'Alpha', [bob.id]);
+      await createExpense(api, alice.id, {
+        groupId,
+        amount: 10,
+        splits: [
+          { userId: alice.id, amount: 5 },
+          { userId: bob.id, amount: 5 },
+        ],
+      });
+      await http.del(`/api/groups/${groupId}/members/${bob.id}`, alice.id);
+      const res = await http.get(`/api/groups/${groupId}/balances`, alice.id);
+      expect(res.body.data.balances.map((b: { userId: string }) => b.userId)).toContain(bob.id);
+    },
+  );
 
   it('400 for malformed ids', async () => {
     const groupId = await createGroup(api, alice.id, 'Alpha');
@@ -446,10 +503,9 @@ describe('DELETE /api/groups/:id/members/:userId', () => {
     expect(snap(res)).toMatchSnapshot();
   });
 
+  // FIXED in Hono: 404.
   it('unknown group -> 403 (not 404)', async () => {
-    expect((await http.del(`/api/groups/${UNKNOWN_UUID}/members/${bob.id}`, alice.id)).status).toBe(
-      403,
-    );
+    expectUnknownGroup(await http.del(`/api/groups/${UNKNOWN_UUID}/members/${bob.id}`, alice.id));
   });
 });
 

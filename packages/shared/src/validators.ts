@@ -39,6 +39,11 @@ export const addMemberSchema = z.object({
   email: z.string().email(),
 });
 
+/** Body of POST /api/groups/:id/members (Hono). */
+export const addMemberByIdSchema = z.object({
+  userId: uuidSchema,
+});
+
 // Expense schemas
 export const expenseSplitSchema = z.object({
   userId: z.string().uuid(),
@@ -114,6 +119,7 @@ export const createInviteSchema = z.object({
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;
 export type AddMemberInput = z.infer<typeof addMemberSchema>;
+export type AddMemberByIdInput = z.infer<typeof addMemberByIdSchema>;
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;
 export type CreateSettlementInput = z.infer<typeof createSettlementSchema>;

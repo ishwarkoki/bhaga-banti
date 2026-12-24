@@ -1,5 +1,5 @@
 import { sql, relations } from 'drizzle-orm';
-import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { users } from './users.js';
 
 export const memberRoles = ['admin', 'member'] as const;
@@ -48,6 +48,8 @@ export const groupMembers = sqliteTable(
   (t) => [
     index('group_member_group_id_idx').on(t.groupId),
     index('group_member_user_id_idx').on(t.userId),
+    // One membership per (group, user); duplicate adds answer 409.
+    uniqueIndex('group_member_group_user_unique').on(t.groupId, t.userId),
   ],
 );
 

@@ -1,9 +1,12 @@
 /**
- * Vitest setup for the `http` project. Runs before every test file, so each file
- * gets its own PGlite instance and these module mocks.
+ * Vitest setup for the `http-express` project. Runs before every test file, so each
+ * file gets its own PGlite instance and these module mocks.
  */
 import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
-import { closeDb, initDb, resetDb } from './harness.js';
+import { closeDb, initDb, registerDriver, resetDb } from './harness.js';
+import { expressDriver } from './driver.express.js';
+
+registerDriver(expressDriver);
 
 process.env.NODE_ENV = 'test';
 process.env.FRONTEND_URL = 'http://frontend.test';

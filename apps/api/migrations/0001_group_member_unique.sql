@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `group_member_group_user_unique` ON `group_member` (`group_id`,`user_id`);

@@ -11,7 +11,6 @@
  * We assert only status + `success:false` for the 500s, not the internal error text.
  */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import * as schema from '@bhaga/db';
 import {
   UNKNOWN_UUID,
   createClient,
@@ -26,6 +25,7 @@ import {
   verbs,
   type Client,
   type TestUser,
+  schema,
 } from './harness.js';
 
 let api: Client;

@@ -1,5 +1,4 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import * as schema from '@bhaga/db';
 import {
   FIXED_DATE,
   FIXED_DATE_2,
@@ -14,6 +13,7 @@ import {
   verbs,
   type Client,
   type TestUser,
+  schema,
 } from './harness.js';
 
 let api: Client;

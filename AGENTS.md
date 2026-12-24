@@ -191,6 +191,28 @@ The recurring service checks are:
 - admin check via `groupMembers.role === 'admin'`
 - payer-or-admin check for editing/deleting expenses
 
+### Amounts on the wire (whole API, Hono worker)
+
+Decided in Step 3; applies to every domain from expenses onward:
+
+- Amounts are JSON **numbers in rupees with at most 2 decimals** (e.g. `199.99`), in
+  requests and responses. Never strings, never paise.
+- The D1 schema stores integer paise (`amountPaise`), basis points (`percentageBp`) and
+  hundredths of a share (`sharesHundredths`). Convert **only at the service boundary**
+  with `@bhaga/shared/money`: `toPaise`/`fromPaise`,
+  `percentToBasisPoints`/`basisPointsToPercent`, `sharesToHundredths`/`hundredthsToShares`
+  (exact integer math; they throw `RangeError` on more than 2 decimals).
+- Percentages are numbers like `33.33`; shares are numbers like `1.5`.
+- Do all arithmetic (splits, balances, rounding) in integer paise.
+- Express keeps its old string amounts until it is deleted; the http tests flip these
+  assertions per target (`isHono()`).
+
+### Express -> Hono port
+
+Domains are ported one at a time to `apps/api/src/worker`. Follow
+`apps/api/src/worker/PORTING.md` exactly. Ported so far: see `PORTED_DOMAINS` in
+`apps/api/tests/http/ported.ts`.
+
 ## File Guide
 
 ### Controllers

@@ -2,18 +2,15 @@
  * HTTP characterization test harness.
  *
  * Everything here is transport-agnostic on purpose: test files talk to a `Client`
- * (method/path/userId/body in, status/body out), so the same test files can later
- * be pointed at the Hono app by swapping the client factory.
+ * (method/path/userId/body in, status/body out). The target (Express on PGlite, or
+ * the Hono worker on D1) is chosen by the vitest project, whose setup file
+ * registers a `Driver` (driver.express.ts / driver.hono.ts). This file must not
+ * import Node-only or Express-only modules: it also runs inside workerd.
  */
 import { randomUUID } from 'node:crypto';
-import { createServer, type RequestListener, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { PGlite } from '@electric-sql/pglite';
-import { sql } from 'drizzle-orm';
-import { drizzle, type PgliteDatabase } from 'drizzle-orm/pglite';
-import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api';
-import request from 'supertest';
-import * as schema from '@bhaga/db';
+import type { PgliteDatabase } from 'drizzle-orm/pglite';
+import * as pgSchema from '@bhaga/db';
+import { PORTED_DOMAINS, type Domain } from './ported.js';
 
 // ---------------------------------------------------------------------------
 // Client abstraction
@@ -37,57 +34,30 @@ export type Client = {
 
 export const TEST_USER_HEADER = 'x-test-user-id';
 
-/**
- * supertest-backed client for the Express app. A single ephemeral HTTP server is shared by all
- * requests (supertest would otherwise listen/close once per request, which is slow).
- */
-export function expressClient(app: RequestListener): Client {
-  let server: Server | undefined;
-  let baseUrl: Promise<string> | undefined;
-  const start = () =>
-    (baseUrl ??= new Promise<string>((resolve) => {
-      server = createServer(app).listen(0, '127.0.0.1', () => {
-        server!.unref();
-        resolve(`http://127.0.0.1:${(server!.address() as AddressInfo).port}`);
-      });
-    }));
-  return {
-    async request({ method, path, userId, body }) {
-      let req = request(await start())[method.toLowerCase() as 'get'](path);
-      if (userId) req = req.set(TEST_USER_HEADER, userId);
-      if (body !== undefined) req = req.send(body as object);
-      const res = await req;
-      noteResponse(method, path, res.status);
-      return { status: res.status, body: res.body };
-    },
-  };
-}
-
 /** Remember that a request kicked off fire-and-forget work (see `resetDb`). */
-function noteResponse(method: HttpMethod, path: string, status: number) {
+export function noteResponse(method: HttpMethod, path: string, status: number) {
   if (method === 'POST' && path === '/api/expenses' && status === 201) backgroundWork = true;
 }
 
-/** Anything with Hono's `app.request(input, init)` signature. Avoids a hono dependency for now. */
-export type FetchableApp = {
-  request(input: string, init?: RequestInit): Response | Promise<Response>;
-};
-
 /**
- * TODO(hono port): not exercised yet. Client for a Hono app via `app.request()`.
- * Must produce the same `{ status, body }` shape as `expressClient`.
+ * Client over a fetch-style handler (the Hono worker). Produces the same
+ * `{ status, body }` shape as the supertest-backed Express client.
  */
-export function honoClient(app: FetchableApp): Client {
+export function honoClient(fetch: (request: Request) => Promise<Response>): Client {
   return {
-    async request({ method, path, userId, body }) {
+    async request({ method, path, userId, body: rawBody }) {
+      // fetch forbids GET bodies; Express ignores them anyway.
+      const body = method === 'GET' ? undefined : rawBody;
       const headers: Record<string, string> = {};
       if (userId) headers[TEST_USER_HEADER] = userId;
       if (body !== undefined) headers['content-type'] = 'application/json';
-      const res = await app.request(path, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
+      const res = await fetch(
+        new Request(`http://api.test${path}`, {
+          method,
+          headers,
+          body: body === undefined ? undefined : JSON.stringify(body),
+        }),
+      );
       noteResponse(method, path, res.status);
       const text = await res.text();
       let parsed: unknown;
@@ -101,44 +71,79 @@ export function honoClient(app: FetchableApp): Client {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Target driver
+// ---------------------------------------------------------------------------
+
+export type Target = 'express' | 'hono';
+
 /**
- * The single place that decides which implementation the tests run against.
- * TODO(hono port): switch on `process.env.TEST_TARGET === 'hono'` and return
- * `honoClient(createHonoApp(...))`.
+ * Typed as the PGlite/pg flavour so test code stays simple; under the hono target
+ * the runtime values are the D1 Drizzle instance and the `@bhaga/db/sqlite` tables
+ * (same table/column names, so `select().from(schema.x)` works on both).
  */
-export async function createClient(): Promise<Client> {
-  const { createApp } = await import('../../src/server.js');
-  return expressClient(createApp());
+export type TestDb = PgliteDatabase<typeof pgSchema>;
+export type TestSchema = typeof pgSchema;
+
+export type Driver = {
+  target: Target;
+  init(): Promise<TestDb>;
+  schema: TestSchema;
+  createClient(): Promise<Client>;
+  /** Delete every row from TABLES. */
+  truncate(db: TestDb): Promise<void>;
+  close(): Promise<void>;
+};
+
+let driver: Driver | undefined;
+
+/** Called once by the project's setup file. */
+export function registerDriver(d: Driver) {
+  driver = d;
+}
+
+function current(): Driver {
+  if (!driver) throw new Error('No test driver registered (setup file missing?)');
+  return driver;
+}
+
+export function target(): Target {
+  return current().target;
+}
+
+export const isHono = () => target() === 'hono';
+
+/**
+ * True when every listed domain runs on the current target. Use for tests that
+ * need endpoints of another domain: `it.skipIf(!ported('expenses'))(...)`.
+ * Under express everything is "ported".
+ */
+export function ported(...domains: Domain[]): boolean {
+  return !isHono() || domains.every((d) => PORTED_DOMAINS.includes(d));
+}
+
+/** Target-appropriate table objects for direct DB assertions. */
+export const schema: TestSchema = new Proxy({} as TestSchema, {
+  get: (_t, prop) => Reflect.get(current().schema, prop),
+});
+
+/** The single place tests get their client from. */
+export function createClient(): Promise<Client> {
+  return current().createClient();
 }
 
 // ---------------------------------------------------------------------------
-// Database (PGlite)
+// Database
 // ---------------------------------------------------------------------------
 
-export type TestDb = PgliteDatabase<typeof schema>;
-
 let backgroundWork = false;
-let client: PGlite | undefined;
 let testDb: TestDb | undefined;
 let dbReady: Promise<TestDb> | undefined;
 
-/**
- * Boots a fresh in-memory Postgres and applies the @bhaga/db schema to it.
- * SQL is generated in-process by drizzle-kit (`generateMigration` from an empty
- * snapshot to the current schema), so there are no checked-in fixtures to drift.
- */
 export function initDb(): Promise<TestDb> {
-  dbReady ??= (async () => {
-    client = new PGlite();
-    await client.waitReady;
-    testDb = drizzle(client, { schema });
-    const statements = await generateMigration(
-      generateDrizzleJson({}),
-      generateDrizzleJson(schema),
-    );
-    await client.exec(statements.join('\n'));
-    return testDb;
-  })();
+  dbReady ??= current()
+    .init()
+    .then((db) => (testDb = db));
   return dbReady;
 }
 
@@ -147,17 +152,18 @@ export function getDb(): TestDb {
   return testDb;
 }
 
-const TABLES = [
-  'users',
-  'group',
-  'group_member',
-  'expense',
+/** Child tables first so plain DELETEs satisfy foreign keys (D1 has no TRUNCATE). */
+export const TABLES = [
   'expense_split',
+  'expense',
   'settlements',
   'invitations',
+  'group_member',
+  'group',
   'session',
   'account',
   'verification',
+  'users',
 ];
 
 export async function resetDb(): Promise<void> {
@@ -168,17 +174,14 @@ export async function resetDb(): Promise<void> {
     backgroundWork = false;
     await settle(60);
   }
-  await db.execute(
-    sql.raw(`TRUNCATE ${TABLES.map((t) => `"${t}"`).join(', ')} RESTART IDENTITY CASCADE`),
-  );
+  await current().truncate(db);
   emails.length = 0;
   emailFailure.enabled = false;
   labels.clear();
 }
 
 export async function closeDb(): Promise<void> {
-  await client?.close();
-  client = undefined;
+  await driver?.close();
   testDb = undefined;
   dbReady = undefined;
 }
@@ -335,7 +338,9 @@ export async function createGroup(
       userId: adminId,
       body: { userId: memberId },
     });
-    if (added.status !== 200) throw new Error(`addMember failed: ${JSON.stringify(added.body)}`);
+    // FIXED in Hono: addMember answers 201 (Express: 200).
+    if (added.status !== (isHono() ? 201 : 200))
+      throw new Error(`addMember failed: ${JSON.stringify(added.body)}`);
   }
   return groupId;
 }

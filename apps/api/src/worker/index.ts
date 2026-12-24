@@ -6,6 +6,7 @@ import { createDb, db, runWithDb } from './db.js';
 import type { AppEnv } from './env.js';
 import { AppError, notFound, onError } from './errors.js';
 import { rateLimit, requireAuth } from './middleware.js';
+import { groupRoutes } from './routes/groups.js';
 
 const app = new Hono<AppEnv>();
 
@@ -53,7 +54,9 @@ const routes = app
       throw new AppError('User not found / ବ୍ୟବହାରକାରୀ ମିଳିଲେ ନାହିଁ', 404);
     }
     return c.json({ success: true as const, data: { user } });
-  });
+  })
+  // Domain sub-apps (chained so AppType carries their routes for `hc`).
+  .route('/api/groups', groupRoutes);
 
 export type AppType = typeof routes;
 

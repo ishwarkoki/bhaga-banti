@@ -1,0 +1,27 @@
+import type { EmailMessage } from './email.js';
+
+export const escapeHtml = (s: string) =>
+  s.replace(
+    /[&<>"']/g,
+    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!,
+  );
+
+const layout = (title: string, body: string) => `
+  <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+    <h1 style="color: #4F46E5;">${title}</h1>
+    ${body}
+    <p style="margin-top: 30px; color: #666;">Best regards,<br>The Bhaga-Banti Team</p>
+  </div>`;
+
+/** Ports of src/config/email.ts emailTemplates, with user-supplied text HTML-escaped. */
+export const emailTemplates = {
+  addedToGroup: (to: string, groupName: string, addedBy: string): EmailMessage => ({
+    to,
+    subject: `You've been added to ${groupName}`,
+    html: layout(
+      'New Group!',
+      `<p>${escapeHtml(addedBy)} has added you to the group "${escapeHtml(groupName)}".</p>
+    <p>You can now add expenses and see your balances in this group.</p>`,
+    ),
+  }),
+};

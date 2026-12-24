@@ -11,7 +11,6 @@
  */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import * as schema from '@bhaga/db';
 import {
   UNKNOWN_UUID,
   createClient,
@@ -26,6 +25,7 @@ import {
   verbs,
   type Client,
   type TestUser,
+  schema,
 } from './harness.js';
 
 let api: Client;

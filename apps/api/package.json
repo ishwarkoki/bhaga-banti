@@ -11,14 +11,16 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "vitest run --passWithNoTests && vitest run -c vitest.worker.config.ts",
+    "test": "vitest run",
     "test:watch": "vitest",
     "auth:generate": "npx @better-auth/cli@latest generate",
     "auth:migrate": "npx @better-auth/cli@latest migrate",
     "typecheck:watch": "tsc --noEmit --watch --preserveWatchOutput",
     "dev:worker": "wrangler dev",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "test:worker": "vitest run -c vitest.worker.config.ts",
+    "test:worker": "vitest run --project worker",
+    "test:http": "vitest run --project http-express --project http-hono",
+    "test:hono": "vitest run --project http-hono",
     "cf-typegen": "wrangler types --include-runtime=false"
   },
   "keywords": [
@@ -35,6 +37,7 @@
   "dependencies": {
     "@bhaga/db": "workspace:*",
     "@bhaga/shared": "workspace:*",
+    "@hono/zod-validator": "^0.9.2",
     "better-auth": "^1.6.9",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
