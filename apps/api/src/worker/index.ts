@@ -1,0 +1,60 @@
+import { Hono } from 'hono';
+import { eq } from 'drizzle-orm';
+import { users } from '@bhaga/db/sqlite';
+import { createAuth } from './auth.js';
+import { createDb, db, runWithDb } from './db.js';
+import type { AppEnv } from './env.js';
+import { AppError, notFound, onError } from './errors.js';
+import { rateLimit, requireAuth } from './middleware.js';
+
+const app = new Hono<AppEnv>();
+
+// Per request: Drizzle over the D1 binding (exposed as `db` via
+// AsyncLocalStorage) and a Better Auth instance built from c.env.
+app.use('*', async (c, next) => {
+  const database = createDb(c.env.DB);
+  c.set('auth', createAuth(c.env, database));
+  await runWithDb(database, next);
+});
+
+app.onError(onError);
+app.notFound(notFound);
+
+const routes = app
+  .get('/health', (c) =>
+    c.json({
+      success: true as const,
+      data: { status: 'ok', runtime: 'workerd', timestamp: new Date().toISOString() },
+    }),
+  )
+  .use('/api/auth/*', rateLimit('RATE_LIMIT_AUTH'))
+  .on(['GET', 'POST'], '/api/auth/*', (c) => c.var.auth.handler(c.req.raw))
+  .use('/api/*', rateLimit('RATE_LIMIT_GENERAL'))
+  .get('/api/me', requireAuth, async (c) => {
+    // Reads through the request-scoped `db` proxy to prove services can keep
+    // importing a module-level `db`.
+    const [user] = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        emailVerified: users.emailVerified,
+        image: users.image,
+        phone: users.phone,
+        preferredLanguage: users.preferredLanguage,
+        timezone: users.timezone,
+        upiId: users.upiId,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(eq(users.id, c.var.user.id))
+      .limit(1);
+    if (!user) {
+      throw new AppError('User not found / ବ୍ୟବହାରକାରୀ ମିଳିଲେ ନାହିଁ', 404);
+    }
+    return c.json({ success: true as const, data: { user } });
+  });
+
+export type AppType = typeof routes;
+
+export default routes;

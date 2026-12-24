@@ -6,3 +6,4 @@ secrets.json
 pnpm-lock.yaml
 .claude
 apps/api/src/config/swagger-generated.json
+.wrangler

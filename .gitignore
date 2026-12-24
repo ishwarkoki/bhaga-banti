@@ -38,3 +38,6 @@ opencode.jsonc
 
 # Agent worktrees
 .claude/worktrees/
+# Cloudflare Workers local state and secrets
+.dev.vars
+.wrangler
