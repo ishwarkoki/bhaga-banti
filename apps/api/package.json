@@ -8,14 +8,18 @@
     "dev:watch": "tsx watch src/app.ts",
     "build": "tsx scripts/generate-swagger.ts && tsc --noEmit",
     "start": "tsx src/app.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests && vitest run -c vitest.worker.config.ts",
     "test:watch": "vitest",
     "auth:generate": "npx @better-auth/cli@latest generate",
     "auth:migrate": "npx @better-auth/cli@latest migrate",
-    "typecheck:watch": "tsc --noEmit --watch --preserveWatchOutput"
+    "typecheck:watch": "tsc --noEmit --watch --preserveWatchOutput",
+    "dev:worker": "wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "test:worker": "vitest run -c vitest.worker.config.ts",
+    "cf-typegen": "wrangler types --include-runtime=false"
   },
   "keywords": [
     "splitwise",
@@ -29,6 +33,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@bhaga/db": "workspace:*",
+    "@bhaga/shared": "workspace:*",
     "better-auth": "^1.6.9",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
@@ -36,16 +42,18 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.4.0",
     "helmet": "^8.1.0",
+    "hono": "^5.0.5",
     "nodemailer": "^8.0.5",
     "pg": "^8.20.0",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
     "winston": "^3.19.0",
-    "zod": "^4.3.6",
-    "@bhaga/db": "workspace:*",
-    "@bhaga/shared": "workspace:*"
+    "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@bhaga/config": "workspace:*",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^25.6.0",
@@ -58,7 +66,7 @@
     "tsx": "^4.21.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.5",
-    "@bhaga/config": "workspace:*"
+    "wrangler": "^4.177.0"
   },
   "engines": {
     "node": ">=20.0.0"

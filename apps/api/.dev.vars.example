@@ -1,0 +1,8 @@
+# Copy to .dev.vars (gitignored) for `wrangler dev`. Dummy values only here.
+BETTER_AUTH_SECRET=change-me-to-a-random-32-plus-character-string
+# Optional: Google sign-in is enabled only when both are set.
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# Optional: without it emails are logged instead of sent.
+# RESEND_API_KEY=re_xxxxxxxx
+# EMAIL_FROM=Bhaga-Banti <noreply@example.com>

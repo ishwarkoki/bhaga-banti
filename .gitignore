@@ -35,3 +35,7 @@ Thumbs.db
 
 #opencode config files 
 opencode.jsonc
+
+# Cloudflare Workers local state and secrets
+.dev.vars
+.wrangler
