@@ -349,3 +349,7 @@ If any of those disagree, document the disagreement instead of silently picking 
 - The orchestrator itself reviews results and runs `pnpm check` after every slice.
 - Subagent definitions live in `.claude/agents/`.
 - Model aliases (`haiku`, `sonnet`, `opus`) resolve to the newest model of that tier.
+
+## UI design rule
+
+Any UI work in `apps/web` must follow the project skill `.claude/skills/frontend-design/SKILL.md`: write a compact token plan (palette, type, layout, principles), review it against the brief for generic defaults, then build and self-critique. Avoid the AI-template tells it lists.
