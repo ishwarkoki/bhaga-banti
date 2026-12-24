@@ -9,11 +9,13 @@
   },
   "scripts": {
     "dev": "pnpm --filter @bhaga/api dev",
+    "dev:web": "pnpm --filter @bhaga/web dev",
     "dev:watch": "pnpm -r --parallel --if-present dev:watch",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
+    "e2e": "pnpm --filter @bhaga/web e2e",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build",

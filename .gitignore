@@ -41,3 +41,8 @@ opencode.jsonc
 # Cloudflare Workers local state and secrets
 .dev.vars
 .wrangler
+
+# Web app: Playwright output, PWA dev service worker
+playwright-report
+test-results
+dev-dist
