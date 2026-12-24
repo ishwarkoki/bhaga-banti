@@ -1,0 +1,45 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`fallbacks > error envelope for auth failures 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`fallbacks > unknown route -> 404 envelope, bilingual message 1`] = `
+{
+  "body": {
+    "error": "Not Found",
+    "message": "Route GET /api/does-not-exist not found / ରୁଟ୍ ମିଳୁନାହିଁ",
+    "success": false,
+  },
+  "status": 404,
+}
+`;
+
+exports[`fallbacks > unknown route is 404 even without auth (no auth wall in front of the fallback) 1`] = `
+{
+  "body": {
+    "error": "Not Found",
+    "message": "Route POST /nothing/here not found / ରୁଟ୍ ମିଳୁନାହିଁ",
+    "success": false,
+  },
+  "status": 404,
+}
+`;
+
+exports[`service endpoints > GET /health returns ok with an ISO timestamp 1`] = `
+{
+  "body": {
+    "service": "bhaga-banti",
+    "status": "ok",
+    "timestamp": "<timestamp>",
+  },
+  "status": 200,
+}
+`;

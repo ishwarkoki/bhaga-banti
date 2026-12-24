@@ -1,0 +1,221 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`DELETE /api/settlements/:id > 400 for a malformed id (also what \`DELETE /api/settlements/user\` hits) 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "id: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/settlements/group/:groupId > 403 for a non-member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`GET /api/settlements/user > 400 on bad pagination (validated before the failing query) 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "limit: Too big: expected number to be <=100",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/settlements/user > there is no GET /api/settlements/:id 1`] = `
+{
+  "body": {
+    "error": "Not Found",
+    "message": "Route GET /api/settlements/<uuid:1> not found / ରୁଟ୍ ମିଳୁନାହିଁ",
+    "success": false,
+  },
+  "status": 404,
+}
+`;
+
+exports[`POST /api/settlements > 400 on malformed groupId 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "groupId: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 400 on malformed toUserId 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "toUserId: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 400 on missing amount 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "amount: Invalid input: expected number, received NaN",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 400 on missing groupId 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "groupId: Invalid input: expected string, received undefined",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 400 on missing toUserId 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "toUserId: Invalid input: expected string, received undefined",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 400 on negative amount 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "amount: Too small: expected number to be >0",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 400 on non-numeric amount 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "amount: Invalid input: expected number, received NaN",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 400 on notes too long 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "notes: Too big: expected string to have <=1000 characters",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 400 on unknown method 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "method: Invalid option: expected one of "cash"|"upi"|"bank_transfer"|"other"",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 400 on zero amount 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "amount: Too small: expected number to be >0",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 400 when settling with yourself 1`] = `
+{
+  "body": {
+    "error": "Cannot settle with yourself / ନିଜ ସହିତ ନିଷ୍ପତ୍ତି କରିପାରିବେ ନାହିଁ",
+    "message": "Cannot settle with yourself / ନିଜ ସହିତ ନିଷ୍ପତ୍ତି କରିପାରିବେ ନାହିଁ",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/settlements > 403 when the payer is not a member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`authentication > DELETE /api/settlements/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/settlements/group/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/settlements/user without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > POST /api/settlements without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;

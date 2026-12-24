@@ -1,0 +1,192 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`DELETE /api/invites/:id > 400 for a malformed id 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "id: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`DELETE /api/invites/:id > 403 for a regular member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`DELETE /api/invites/:id > 404 for an unknown invite id 1`] = `
+{
+  "body": {
+    "error": "Invite not found",
+    "message": "Invite not found",
+    "success": false,
+  },
+  "status": 404,
+}
+`;
+
+exports[`DELETE /api/invites/:id > admin revokes an invite 1`] = `
+{
+  "body": {
+    "message": "Invite revoked successfully / ଆମନ୍ତ୍ରଣ ସଫଳତାର ସହ ବାତିଲ୍ ହେଲା",
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups/:groupId/invites > 403 for a regular member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`POST /api/groups/:groupId/invites > 400 on invalid email 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "email: Invalid email address",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups/:groupId/invites > 400 on malformed group id 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "groupId: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups/:groupId/invites > 400 on non-string email 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "email: Invalid input: expected string, received number",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups/:groupId/invites > 403 for a regular member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`POST /api/groups/:groupId/invites > admin creates an open invite (no email): 201, 64-hex token, 7-day expiry, no email sent 1`] = `
+{
+  "body": {
+    "data": {
+      "invite": {
+        "acceptedAt": null,
+        "acceptedBy": null,
+        "createdAt": "<timestamp>",
+        "email": null,
+        "expiresAt": "<timestamp>",
+        "groupId": "<group:trip>",
+        "id": "<uuid:1>",
+        "inviteLink": "http://frontend.test/invite/<token>",
+        "invitedBy": "<user:alice>",
+        "status": "pending",
+        "token": "<token>",
+      },
+      "message": "Invitation sent successfully / ଆମନ୍ତ୍ରଣ ସଫଳତାର ସହ ପଠାଗଲା",
+    },
+    "success": true,
+  },
+  "status": 201,
+}
+`;
+
+exports[`POST /api/groups/:groupId/invites > with an email: stored and the invite email is captured 1`] = `"Invitation to join Trip"`;
+
+exports[`authentication > DELETE /api/invites/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/groups/99999999-9999-4999-8999-999999999999/invites without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/invites/groups/99999999-9999-4999-8999-999999999999/invites without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > POST /api/groups/99999999-9999-4999-8999-999999999999/invites without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > POST /api/invites/groups/99999999-9999-4999-8999-999999999999/invites without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > POST /api/invites/sometoken/accept without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;

@@ -1,0 +1,443 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`GET /api/balances (user total) > aggregates across groups, sorted by absolute balance 1`] = `
+{
+  "body": {
+    "data": {
+      "groupBalances": [
+        {
+          "balance": -150,
+          "groupId": "<group:flat>",
+          "groupName": "Flat",
+        },
+        {
+          "balance": 66.66,
+          "groupId": "<group:trip>",
+          "groupName": "Trip",
+        },
+      ],
+      "netBalance": -83.34,
+      "totalOwed": 66.66,
+      "totalOwes": 150,
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/balances (user total) > no groups -> zeros 1`] = `
+{
+  "body": {
+    "data": {
+      "groupBalances": [],
+      "netBalance": 0,
+      "totalOwed": 0,
+      "totalOwes": 0,
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/balances (user total) > single group, creditor 1`] = `
+{
+  "body": {
+    "data": {
+      "groupBalances": [
+        {
+          "balance": 66.66,
+          "groupId": "<group:trip>",
+          "groupName": "Trip",
+        },
+      ],
+      "netBalance": 66.66,
+      "totalOwed": 66.66,
+      "totalOwes": 0,
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups/:groupId/balances > 400 for a malformed group id 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "groupId: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/groups/:groupId/balances > 403 for a non-member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`GET /api/groups/:groupId/balances > amounts are plain JSON numbers (floats, 2dp rounding only on \`net\`) 1`] = `
+{
+  "body": {
+    "data": {
+      "balances": [
+        {
+          "email": "alice@example.com",
+          "image": null,
+          "name": "Alice",
+          "net": 66.66,
+          "owes": 33.34,
+          "paid": 100,
+          "userId": "<user:alice>",
+        },
+        {
+          "email": "bob@example.com",
+          "image": null,
+          "name": "Bob",
+          "net": -33.33,
+          "owes": 33.33,
+          "paid": 0,
+          "userId": "<user:bob>",
+        },
+        {
+          "email": "carol@example.com",
+          "image": null,
+          "name": "Carol",
+          "net": -33.33,
+          "owes": 33.33,
+          "paid": 0,
+          "userId": "<user:carol>",
+        },
+      ],
+      "group": {
+        "currency": "INR",
+        "id": "<group:trip>",
+        "name": "Trip",
+      },
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups/:groupId/balances > empty group -> empty balances 1`] = `
+{
+  "body": {
+    "data": {
+      "balances": [],
+      "group": {
+        "currency": "INR",
+        "id": "<group:trip>",
+        "name": "Trip",
+      },
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups/:groupId/balances > paid and owes are unrounded float sums 1`] = `
+{
+  "body": {
+    "data": {
+      "balances": [
+        {
+          "email": "bob@example.com",
+          "image": null,
+          "name": "Bob",
+          "net": 0.15,
+          "owes": 0.15000000000000002,
+          "paid": 0.30000000000000004,
+          "userId": "<user:bob>",
+        },
+        {
+          "email": "alice@example.com",
+          "image": null,
+          "name": "Alice",
+          "net": -0.15,
+          "owes": 0.15000000000000002,
+          "paid": 0,
+          "userId": "<user:alice>",
+        },
+      ],
+      "group": {
+        "currency": "INR",
+        "id": "<group:trip>",
+        "name": "Trip",
+      },
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups/:groupId/balances > settlements (seeded directly; the create endpoint currently 500s) > a settlement increases the payer\`s \`paid\` and the receiver\`s \`owes\` 1`] = `
+{
+  "body": {
+    "data": {
+      "balances": [
+        {
+          "email": "alice@example.com",
+          "image": null,
+          "name": "Alice",
+          "net": 33.33,
+          "owes": 66.67,
+          "paid": 100,
+          "userId": "<user:alice>",
+        },
+        {
+          "email": "bob@example.com",
+          "image": null,
+          "name": "Bob",
+          "net": 0,
+          "owes": 33.33,
+          "paid": 33.33,
+          "userId": "<user:bob>",
+        },
+        {
+          "email": "carol@example.com",
+          "image": null,
+          "name": "Carol",
+          "net": -33.33,
+          "owes": 33.33,
+          "paid": 0,
+          "userId": "<user:carol>",
+        },
+      ],
+      "group": {
+        "currency": "INR",
+        "id": "<group:trip>",
+        "name": "Trip",
+      },
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups/:groupId/simplify > 100 split 3 ways: Bob and Carol each pay Alice 33.33 (2 transactions) 1`] = `
+{
+  "body": {
+    "data": {
+      "group": {
+        "currency": "INR",
+        "id": "<group:trip>",
+        "name": "Trip",
+      },
+      "originalBalances": [
+        {
+          "email": "alice@example.com",
+          "image": null,
+          "name": "Alice",
+          "net": 66.66,
+          "owes": 33.34,
+          "paid": 100,
+          "userId": "<user:alice>",
+        },
+        {
+          "email": "bob@example.com",
+          "image": null,
+          "name": "Bob",
+          "net": -33.33,
+          "owes": 33.33,
+          "paid": 0,
+          "userId": "<user:bob>",
+        },
+        {
+          "email": "carol@example.com",
+          "image": null,
+          "name": "Carol",
+          "net": -33.33,
+          "owes": 33.33,
+          "paid": 0,
+          "userId": "<user:carol>",
+        },
+      ],
+      "simplifiedDebts": [
+        {
+          "amount": 33.33,
+          "from": {
+            "email": "bob@example.com",
+            "image": null,
+            "name": "Bob",
+            "userId": "<user:bob>",
+          },
+          "to": {
+            "email": "alice@example.com",
+            "image": null,
+            "name": "Alice",
+            "userId": "<user:alice>",
+          },
+        },
+        {
+          "amount": 33.33,
+          "from": {
+            "email": "carol@example.com",
+            "image": null,
+            "name": "Carol",
+            "userId": "<user:carol>",
+          },
+          "to": {
+            "email": "alice@example.com",
+            "image": null,
+            "name": "Alice",
+            "userId": "<user:alice>",
+          },
+        },
+      ],
+      "totalTransactions": 2,
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups/:groupId/simplify > 400 for a malformed group id 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "groupId: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/groups/:groupId/simplify > 403 for a non-member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`GET /api/groups/:groupId/simplify > empty group -> no debts 1`] = `
+{
+  "body": {
+    "data": {
+      "group": {
+        "currency": "INR",
+        "id": "<group:trip>",
+        "name": "Trip",
+      },
+      "originalBalances": [],
+      "simplifiedDebts": [],
+      "totalTransactions": 0,
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups/:groupId/simplify > settlements shrink the remaining debts 1`] = `
+{
+  "body": {
+    "data": {
+      "group": {
+        "currency": "INR",
+        "id": "<group:trip>",
+        "name": "Trip",
+      },
+      "originalBalances": [
+        {
+          "email": "alice@example.com",
+          "image": null,
+          "name": "Alice",
+          "net": 33.33,
+          "owes": 66.67,
+          "paid": 100,
+          "userId": "<user:alice>",
+        },
+        {
+          "email": "bob@example.com",
+          "image": null,
+          "name": "Bob",
+          "net": 0,
+          "owes": 33.33,
+          "paid": 33.33,
+          "userId": "<user:bob>",
+        },
+        {
+          "email": "carol@example.com",
+          "image": null,
+          "name": "Carol",
+          "net": -33.33,
+          "owes": 33.33,
+          "paid": 0,
+          "userId": "<user:carol>",
+        },
+      ],
+      "simplifiedDebts": [
+        {
+          "amount": 33.33,
+          "from": {
+            "email": "carol@example.com",
+            "image": null,
+            "name": "Carol",
+            "userId": "<user:carol>",
+          },
+          "to": {
+            "email": "alice@example.com",
+            "image": null,
+            "name": "Alice",
+            "userId": "<user:alice>",
+          },
+        },
+      ],
+      "totalTransactions": 1,
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`authentication > GET /api/balances without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/groups/99999999-9999-4999-8999-999999999999/balances without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/groups/99999999-9999-4999-8999-999999999999/simplify without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;

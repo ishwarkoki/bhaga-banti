@@ -1,0 +1,631 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`DELETE /api/groups/:id > 403 for a regular member (group survives) 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`DELETE /api/groups/:id > admin deletes the group; members, expenses and splits cascade 1`] = `
+{
+  "body": {
+    "message": "Group deleted successfully / ଗ୍ରୁପ୍ ସଫଳତାର ସହ ବିଲୋପ ହେଲା",
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`DELETE /api/groups/:id/members/:userId > 400 for malformed ids 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "userId: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`DELETE /api/groups/:id/members/:userId > 400 when an admin removes themself 1`] = `
+{
+  "body": {
+    "error": "Cannot remove yourself / ନିଜକୁ ବାହାର କରିପାରିବେ ନାହିଁ",
+    "message": "Cannot remove yourself / ନିଜକୁ ବାହାର କରିପାରିବେ ନାହିଁ",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`DELETE /api/groups/:id/members/:userId > 403 for a regular member (even when removing themself) 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`DELETE /api/groups/:id/members/:userId > admin removes a member 1`] = `
+{
+  "body": {
+    "message": "Member removed successfully / ସଦସ୍ୟ ସଫଳତାର ସହ ବାହାର କରାଗଲେ",
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups > 400 on limit=0 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "limit: Too small: expected number to be >=1",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/groups > 400 on limit=1.5 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "limit: Invalid input: expected int, received number",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/groups > 400 on limit=101 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "limit: Too big: expected number to be <=100",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/groups > 400 on page=0 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "page: Too small: expected number to be >=1",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/groups > 400 on page=abc 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "page: Invalid input: expected number, received NaN",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/groups > empty list for a user with no groups 1`] = `
+{
+  "body": {
+    "data": {
+      "groups": [],
+      "pagination": {
+        "limit": 20,
+        "page": 1,
+        "total": 0,
+        "totalPages": 0,
+      },
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups > list entries embed members (with image) and creator (without image) 1`] = `
+{
+  "body": {
+    "data": {
+      "groups": [
+        {
+          "avatar": null,
+          "createdAt": "<timestamp>",
+          "createdBy": "<user:alice>",
+          "creator": {
+            "email": "alice@example.com",
+            "id": "<user:alice>",
+            "name": "Alice",
+          },
+          "currency": "INR",
+          "defaultSplitType": "equal",
+          "description": null,
+          "id": "<group:alpha>",
+          "isArchived": "false",
+          "members": [
+            {
+              "groupId": "<group:alpha>",
+              "id": "<uuid:1>",
+              "joinedAt": "<timestamp>",
+              "role": "admin",
+              "user": {
+                "email": "alice@example.com",
+                "id": "<user:alice>",
+                "image": null,
+                "name": "Alice",
+              },
+              "userId": "<user:alice>",
+            },
+            {
+              "groupId": "<group:alpha>",
+              "id": "<uuid:2>",
+              "joinedAt": "<timestamp>",
+              "role": "member",
+              "user": {
+                "email": "bob@example.com",
+                "id": "<user:bob>",
+                "image": null,
+                "name": "Bob",
+              },
+              "userId": "<user:bob>",
+            },
+          ],
+          "name": "Alpha",
+          "updatedAt": "<timestamp>",
+        },
+      ],
+      "pagination": {
+        "limit": 20,
+        "page": 1,
+        "total": 1,
+        "totalPages": 1,
+      },
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups/:id > 400 for a malformed id 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "id: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/groups/:id > 403 for a non-member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`GET /api/groups/:id > returns the group with members and creator to a member 1`] = `
+{
+  "body": {
+    "data": {
+      "avatar": null,
+      "createdAt": "<timestamp>",
+      "createdBy": "<user:alice>",
+      "creator": {
+        "email": "alice@example.com",
+        "id": "<user:alice>",
+        "image": null,
+        "name": "Alice",
+      },
+      "currency": "INR",
+      "defaultSplitType": "equal",
+      "description": null,
+      "id": "<group:alpha>",
+      "isArchived": "false",
+      "members": [
+        {
+          "groupId": "<group:alpha>",
+          "id": "<uuid:1>",
+          "joinedAt": "<timestamp>",
+          "role": "admin",
+          "user": {
+            "email": "alice@example.com",
+            "id": "<user:alice>",
+            "image": null,
+            "name": "Alice",
+          },
+          "userId": "<user:alice>",
+        },
+        {
+          "groupId": "<group:alpha>",
+          "id": "<uuid:2>",
+          "joinedAt": "<timestamp>",
+          "role": "member",
+          "user": {
+            "email": "bob@example.com",
+            "id": "<user:bob>",
+            "image": null,
+            "name": "Bob",
+          },
+          "userId": "<user:bob>",
+        },
+      ],
+      "name": "Alpha",
+      "updatedAt": "<timestamp>",
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/groups/:id > unknown group id -> 403 (not 404) 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`GET /api/groups/:id/members > 403 for a non-member 1`] = `
+{
+  "body": {
+    "error": "Access denied",
+    "message": "Access denied",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`GET /api/groups/:id/members > lists members with role and joinedAt 1`] = `
+{
+  "body": {
+    "data": [
+      {
+        "email": "alice@example.com",
+        "id": "<user:alice>",
+        "image": null,
+        "joinedAt": "<timestamp>",
+        "name": "Alice",
+        "phone": null,
+        "role": "admin",
+      },
+      {
+        "email": "bob@example.com",
+        "id": "<user:bob>",
+        "image": null,
+        "joinedAt": "<timestamp>",
+        "name": "Bob",
+        "phone": null,
+        "role": "member",
+      },
+      {
+        "email": "carol@example.com",
+        "id": "<user:carol>",
+        "image": null,
+        "joinedAt": "<timestamp>",
+        "name": "Carol",
+        "phone": null,
+        "role": "member",
+      },
+    ],
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`POST /api/groups > 400 on description too long 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "description: Too big: expected string to have <=1000 characters",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups > 400 on empty name 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "name: Too small: expected string to have >=1 characters",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups > 400 on missing name 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "name: Invalid input: expected string, received undefined",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups > 400 on name not a string 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "name: Invalid input: expected string, received number",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups > 400 on name too long 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "name: Too big: expected string to have <=255 characters",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups > 400 when no body is sent at all 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": ": Invalid input: expected object, received undefined",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups > creates a group and makes the creator an admin 1`] = `
+{
+  "body": {
+    "data": {
+      "avatar": null,
+      "createdAt": "<timestamp>",
+      "createdBy": "<user:alice>",
+      "currency": "INR",
+      "defaultSplitType": "equal",
+      "description": "Beach",
+      "id": "<group:goa>",
+      "isArchived": "false",
+      "name": "Goa Trip",
+      "updatedAt": "<timestamp>",
+    },
+    "message": "Group created successfully / ଗ୍ରୁପ୍ ସଫଳତାର ସହ ସୃଷ୍ଟି ହେଲା",
+    "success": true,
+  },
+  "status": 201,
+}
+`;
+
+exports[`POST /api/groups/:id/members > 400 when the user is already a member 1`] = `
+{
+  "body": {
+    "error": "User is already a member / ସଦସ୍ୟ ପୂର୍ବରୁ ଗ୍ରୁପ୍ ରେ ଅଛନ୍ତି",
+    "message": "User is already a member / ସଦସ୍ୟ ପୂର୍ବରୁ ଗ୍ରୁପ୍ ରେ ଅଛନ୍ତି",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups/:id/members > 400 when userId is missing 1`] = `
+{
+  "body": {
+    "error": "userId is required",
+    "message": "userId is required",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`POST /api/groups/:id/members > 403 for a regular member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`POST /api/groups/:id/members > admin adds an existing user as a regular member 1`] = `
+{
+  "body": {
+    "data": {
+      "groupId": "<group:alpha>",
+      "id": "<uuid:1>",
+      "joinedAt": "<timestamp>",
+      "role": "member",
+      "userId": "<user:bob>",
+    },
+    "message": "Member added successfully / ସଦସ୍ୟ ସଫଳତାର ସହ ଯୋଡ଼ାଗଲେ",
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`PUT /api/groups/:id > 400 on empty name 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "name: Too small: expected string to have >=1 characters",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/groups/:id > 400 on invalid split type 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "defaultSplitType: Invalid option: expected one of "equal"|"exact"|"percentage"|"shares"",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/groups/:id > 400 on name too long 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "name: Too big: expected string to have <=255 characters",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/groups/:id > 403 for a regular member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`PUT /api/groups/:id > admin updates name, description and default split type 1`] = `
+{
+  "body": {
+    "data": {
+      "avatar": null,
+      "createdAt": "<timestamp>",
+      "createdBy": "<user:alice>",
+      "currency": "INR",
+      "defaultSplitType": "percentage",
+      "description": "new",
+      "id": "<group:alpha>",
+      "isArchived": "false",
+      "name": "Alpha 2",
+      "updatedAt": "<timestamp>",
+    },
+    "message": "Group updated successfully / ଗ୍ରୁପ୍ ସଫଳତାର ସହ ଅପଡେଟ୍ ହେଲା",
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`authentication > DELETE /api/groups/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > DELETE /api/groups/99999999-9999-4999-8999-999999999999/members/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/groups without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/groups/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/groups/99999999-9999-4999-8999-999999999999/members without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > POST /api/groups without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > POST /api/groups/99999999-9999-4999-8999-999999999999/members without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > PUT /api/groups/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;

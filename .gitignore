@@ -35,3 +35,6 @@ Thumbs.db
 
 #opencode config files 
 opencode.jsonc
+
+# Agent worktrees
+.claude/worktrees/

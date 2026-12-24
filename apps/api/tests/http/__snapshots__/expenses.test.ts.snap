@@ -1,0 +1,674 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`DELETE /api/expenses/:id > 400 for a malformed id 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "id: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`DELETE /api/expenses/:id > 403 for a regular member who is not the payer 1`] = `
+{
+  "body": {
+    "error": "Only payer or admin can delete this expense",
+    "message": "Only payer or admin can delete this expense",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`DELETE /api/expenses/:id > 404 for an unknown id 1`] = `
+{
+  "body": {
+    "error": "Expense not found / ଖର୍ଚ୍ଚ ମିଳୁନାହିଁ",
+    "message": "Expense not found / ଖର୍ଚ୍ଚ ମିଳୁନାହିଁ",
+    "success": false,
+  },
+  "status": 404,
+}
+`;
+
+exports[`DELETE /api/expenses/:id > the payer can delete; splits cascade; subsequent GET is 404 1`] = `
+{
+  "body": {
+    "message": "Expense deleted successfully / ଖର୍ଚ୍ଚ ସଫଳତାର ସହ ବିଲୋପ ହେଲା",
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/expenses/:id > 400 for a malformed id 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "id: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/expenses/:id > 404 for an unknown id 1`] = `
+{
+  "body": {
+    "error": "Expense not found / ଖର୍ଚ୍ଚ ମିଳୁନାହିଁ",
+    "message": "Expense not found / ଖର୍ଚ୍ଚ ମିଳୁନାହିଁ",
+    "success": false,
+  },
+  "status": 404,
+}
+`;
+
+exports[`GET /api/expenses/:id > returns the expense with payer, splits and group 1`] = `
+{
+  "body": {
+    "data": {
+      "amount": 100,
+      "category": "other",
+      "createdAt": "<timestamp>",
+      "description": "Dinner",
+      "expenseDate": "2025-01-15T10:00:00.000Z",
+      "group": {
+        "id": "<group:trip>",
+        "name": "Trip",
+      },
+      "groupId": "<group:trip>",
+      "id": "<expense:dinner>",
+      "isRecurring": "false",
+      "notes": null,
+      "paidBy": "<user:alice>",
+      "payer": {
+        "email": "alice@example.com",
+        "id": "<user:alice>",
+        "image": null,
+        "name": "Alice",
+      },
+      "receiptUrl": null,
+      "splitType": "equal",
+      "splits": [
+        {
+          "amount": "33.34",
+          "createdAt": "<timestamp>",
+          "expenseId": "<expense:dinner>",
+          "id": "<uuid:1>",
+          "percentage": null,
+          "shares": null,
+          "user": {
+            "email": "alice@example.com",
+            "id": "<user:alice>",
+            "image": null,
+            "name": "Alice",
+          },
+          "userId": "<user:alice>",
+        },
+        {
+          "amount": "33.33",
+          "createdAt": "<timestamp>",
+          "expenseId": "<expense:dinner>",
+          "id": "<uuid:2>",
+          "percentage": null,
+          "shares": null,
+          "user": {
+            "email": "bob@example.com",
+            "id": "<user:bob>",
+            "image": null,
+            "name": "Bob",
+          },
+          "userId": "<user:bob>",
+        },
+        {
+          "amount": "33.33",
+          "createdAt": "<timestamp>",
+          "expenseId": "<expense:dinner>",
+          "id": "<uuid:3>",
+          "percentage": null,
+          "shares": null,
+          "user": {
+            "email": "carol@example.com",
+            "id": "<user:carol>",
+            "image": null,
+            "name": "Carol",
+          },
+          "userId": "<user:carol>",
+        },
+      ],
+      "updatedAt": "<timestamp>",
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/expenses/group/:groupId > 400 on limit=101 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "limit: Too big: expected number to be <=100",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/expenses/group/:groupId > 400 on malformed group id 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "groupId: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/expenses/group/:groupId > 400 on page=0 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "page: Too small: expected number to be >=1",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/expenses/group/:groupId > 403 for a non-member 1`] = `
+{
+  "body": {
+    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`GET /api/expenses/group/:groupId > GET /api/expenses/group is captured by /:id and fails uuid validation 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "id: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`GET /api/expenses/group/:groupId > empty group -> empty list 1`] = `
+{
+  "body": {
+    "data": {
+      "expenses": [],
+      "pagination": {
+        "limit": 20,
+        "page": 1,
+        "total": 0,
+        "totalPages": 0,
+      },
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`GET /api/expenses/group/:groupId > lists newest expenseDate first, with payer and splits, amounts as numbers 1`] = `
+{
+  "body": {
+    "data": {
+      "expenses": [
+        {
+          "amount": 50,
+          "category": "other",
+          "createdAt": "<timestamp>",
+          "description": "Newer",
+          "expenseDate": "2025-01-16T10:00:00.000Z",
+          "groupId": "<group:trip>",
+          "id": "<expense:newer>",
+          "isRecurring": "false",
+          "notes": null,
+          "paidBy": "<user:bob>",
+          "payer": {
+            "email": "bob@example.com",
+            "id": "<user:bob>",
+            "image": null,
+            "name": "Bob",
+          },
+          "receiptUrl": null,
+          "splitType": "equal",
+          "splits": [
+            {
+              "amount": 50,
+              "createdAt": "<timestamp>",
+              "expenseId": "<expense:newer>",
+              "id": "<uuid:1>",
+              "percentage": null,
+              "shares": null,
+              "user": {
+                "email": "bob@example.com",
+                "id": "<user:bob>",
+                "image": null,
+                "name": "Bob",
+              },
+              "userId": "<user:bob>",
+            },
+          ],
+          "updatedAt": "<timestamp>",
+        },
+        {
+          "amount": 30,
+          "category": "other",
+          "createdAt": "<timestamp>",
+          "description": "Older",
+          "expenseDate": "2025-01-15T10:00:00.000Z",
+          "groupId": "<group:trip>",
+          "id": "<expense:older>",
+          "isRecurring": "false",
+          "notes": null,
+          "paidBy": "<user:alice>",
+          "payer": {
+            "email": "alice@example.com",
+            "id": "<user:alice>",
+            "image": null,
+            "name": "Alice",
+          },
+          "receiptUrl": null,
+          "splitType": "equal",
+          "splits": [
+            {
+              "amount": 10,
+              "createdAt": "<timestamp>",
+              "expenseId": "<expense:older>",
+              "id": "<uuid:2>",
+              "percentage": null,
+              "shares": null,
+              "user": {
+                "email": "alice@example.com",
+                "id": "<user:alice>",
+                "image": null,
+                "name": "Alice",
+              },
+              "userId": "<user:alice>",
+            },
+            {
+              "amount": 10,
+              "createdAt": "<timestamp>",
+              "expenseId": "<expense:older>",
+              "id": "<uuid:3>",
+              "percentage": null,
+              "shares": null,
+              "user": {
+                "email": "bob@example.com",
+                "id": "<user:bob>",
+                "image": null,
+                "name": "Bob",
+              },
+              "userId": "<user:bob>",
+            },
+            {
+              "amount": 10,
+              "createdAt": "<timestamp>",
+              "expenseId": "<expense:older>",
+              "id": "<uuid:4>",
+              "percentage": null,
+              "shares": null,
+              "user": {
+                "email": "carol@example.com",
+                "id": "<user:carol>",
+                "image": null,
+                "name": "Carol",
+              },
+              "userId": "<user:carol>",
+            },
+          ],
+          "updatedAt": "<timestamp>",
+        },
+      ],
+      "pagination": {
+        "limit": 20,
+        "page": 1,
+        "total": 2,
+        "totalPages": 1,
+      },
+    },
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`PUT /api/expenses/:id > 400 on empty description 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "description: Too small: expected string to have >=1 characters",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/expenses/:id > 400 on empty splits 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "splits: Too small: expected array to have >=1 items",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/expenses/:id > 400 on invalid date 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "expenseDate: Invalid input: expected date, received Date",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/expenses/:id > 400 on malformed id 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "id: Invalid UUID",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/expenses/:id > 400 on negative amount 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "amount: Too small: expected number to be >0",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/expenses/:id > 400 on unknown category 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "category: Invalid option: expected one of "food"|"transportation"|"housing"|"utilities"|"entertainment"|"shopping"|"health"|"travel"|"education"|"personal"|"other"",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/expenses/:id > 400 on zero amount 1`] = `
+{
+  "body": {
+    "error": "Validation Error",
+    "message": "amount: Too small: expected number to be >0",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/expenses/:id > 400 when new splits do not match the existing amount 1`] = `
+{
+  "body": {
+    "error": "Invalid split amounts / ଅବୈଧ ବାଣ୍ଟିବାର ପରିମାଣ",
+    "message": "Invalid split amounts / ଅବୈଧ ବାଣ୍ଟିବାର ପରିମାଣ",
+    "success": false,
+  },
+  "status": 400,
+}
+`;
+
+exports[`PUT /api/expenses/:id > 403 for a regular member who is not the payer 1`] = `
+{
+  "body": {
+    "error": "Only payer or admin can update this expense",
+    "message": "Only payer or admin can update this expense",
+    "success": false,
+  },
+  "status": 403,
+}
+`;
+
+exports[`PUT /api/expenses/:id > 404 for an unknown id 1`] = `
+{
+  "body": {
+    "error": "Expense not found / ଖର୍ଚ୍ଚ ମିଳୁନାହିଁ",
+    "message": "Expense not found / ଖର୍ଚ୍ଚ ମିଳୁନାହିଁ",
+    "success": false,
+  },
+  "status": 404,
+}
+`;
+
+exports[`PUT /api/expenses/:id > replaces splits when provided and validates them against the (new) amount 1`] = `
+{
+  "body": {
+    "data": {
+      "amount": 60,
+      "category": "other",
+      "createdAt": "<timestamp>",
+      "description": "Dinner",
+      "expenseDate": "2025-01-15T10:00:00.000Z",
+      "group": {
+        "id": "<group:trip>",
+        "name": "Trip",
+      },
+      "groupId": "<group:trip>",
+      "id": "<expense:dinner>",
+      "isRecurring": "false",
+      "notes": null,
+      "paidBy": "<user:bob>",
+      "payer": {
+        "email": "bob@example.com",
+        "id": "<user:bob>",
+        "image": null,
+        "name": "Bob",
+      },
+      "receiptUrl": null,
+      "splitType": "equal",
+      "splits": [
+        {
+          "amount": "20",
+          "createdAt": "<timestamp>",
+          "expenseId": "<expense:dinner>",
+          "id": "<uuid:1>",
+          "percentage": null,
+          "shares": null,
+          "user": {
+            "email": "alice@example.com",
+            "id": "<user:alice>",
+            "image": null,
+            "name": "Alice",
+          },
+          "userId": "<user:alice>",
+        },
+        {
+          "amount": "20",
+          "createdAt": "<timestamp>",
+          "expenseId": "<expense:dinner>",
+          "id": "<uuid:2>",
+          "percentage": null,
+          "shares": null,
+          "user": {
+            "email": "bob@example.com",
+            "id": "<user:bob>",
+            "image": null,
+            "name": "Bob",
+          },
+          "userId": "<user:bob>",
+        },
+        {
+          "amount": "20",
+          "createdAt": "<timestamp>",
+          "expenseId": "<expense:dinner>",
+          "id": "<uuid:3>",
+          "percentage": null,
+          "shares": null,
+          "user": {
+            "email": "carol@example.com",
+            "id": "<user:carol>",
+            "image": null,
+            "name": "Carol",
+          },
+          "userId": "<user:carol>",
+        },
+      ],
+      "updatedAt": "<timestamp>",
+    },
+    "message": "Expense updated successfully / ଖର୍ଚ୍ଚ ସଫଳତାର ସହ ଅପଡେଟ୍ ହେଲା",
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`PUT /api/expenses/:id > the payer can update scalar fields 1`] = `
+{
+  "body": {
+    "data": {
+      "amount": 100,
+      "category": "food",
+      "createdAt": "<timestamp>",
+      "description": "Lunch",
+      "expenseDate": "2025-01-16T10:00:00.000Z",
+      "group": {
+        "id": "<group:trip>",
+        "name": "Trip",
+      },
+      "groupId": "<group:trip>",
+      "id": "<expense:dinner>",
+      "isRecurring": "false",
+      "notes": "n",
+      "paidBy": "<user:bob>",
+      "payer": {
+        "email": "bob@example.com",
+        "id": "<user:bob>",
+        "image": null,
+        "name": "Bob",
+      },
+      "receiptUrl": null,
+      "splitType": "equal",
+      "splits": [
+        {
+          "amount": "33.34",
+          "createdAt": "<timestamp>",
+          "expenseId": "<expense:dinner>",
+          "id": "<uuid:1>",
+          "percentage": null,
+          "shares": null,
+          "user": {
+            "email": "alice@example.com",
+            "id": "<user:alice>",
+            "image": null,
+            "name": "Alice",
+          },
+          "userId": "<user:alice>",
+        },
+        {
+          "amount": "33.33",
+          "createdAt": "<timestamp>",
+          "expenseId": "<expense:dinner>",
+          "id": "<uuid:2>",
+          "percentage": null,
+          "shares": null,
+          "user": {
+            "email": "bob@example.com",
+            "id": "<user:bob>",
+            "image": null,
+            "name": "Bob",
+          },
+          "userId": "<user:bob>",
+        },
+        {
+          "amount": "33.33",
+          "createdAt": "<timestamp>",
+          "expenseId": "<expense:dinner>",
+          "id": "<uuid:3>",
+          "percentage": null,
+          "shares": null,
+          "user": {
+            "email": "carol@example.com",
+            "id": "<user:carol>",
+            "image": null,
+            "name": "Carol",
+          },
+          "userId": "<user:carol>",
+        },
+      ],
+      "updatedAt": "<timestamp>",
+    },
+    "message": "Expense updated successfully / ଖର୍ଚ୍ଚ ସଫଳତାର ସହ ଅପଡେଟ୍ ହେଲା",
+    "success": true,
+  },
+  "status": 200,
+}
+`;
+
+exports[`authentication > DELETE /api/expenses/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/expenses/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > GET /api/expenses/group/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > POST /api/expenses without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
+
+exports[`authentication > PUT /api/expenses/99999999-9999-4999-8999-999999999999 without a session -> 401 1`] = `
+{
+  "body": {
+    "error": "Unauthorized / ଅନାଧିକୃତ",
+    "message": "Unauthorized / ଅନାଧିକୃତ",
+    "success": false,
+  },
+  "status": 401,
+}
+`;
