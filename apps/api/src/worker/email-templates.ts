@@ -24,4 +24,19 @@ export const emailTemplates = {
     <p>You can now add expenses and see your balances in this group.</p>`,
     ),
   }),
+  newExpense: (
+    to: string,
+    groupName: string,
+    payerName: string,
+    amount: string,
+    description: string,
+  ): EmailMessage => ({
+    to,
+    subject: `New expense in ${groupName}`,
+    html: layout(
+      'New Expense Added',
+      `<p>${escapeHtml(payerName)} paid <strong>₹${escapeHtml(amount)}</strong> for "${escapeHtml(description)}" in ${escapeHtml(groupName)}.</p>
+    <p>Your balance has been updated accordingly.</p>`,
+    ),
+  }),
 };

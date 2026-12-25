@@ -8,6 +8,9 @@ import {
   seedGroup,
   createUser,
   getDb,
+  isHono,
+  ported,
+  snapLegacySplitStrings,
   label,
   snap,
   verbs,
@@ -128,8 +131,11 @@ describe('GET /api/expenses/group/:groupId', () => {
     expect(snap(res)).toMatchSnapshot();
   });
 
-  it('unknown group -> 403 (not 404)', async () => {
-    expect((await http.get(`/api/expenses/group/${UNKNOWN_UUID}`, alice.id)).status).toBe(403);
+  it('unknown group -> 403 (Express) / 404 (Hono)', async () => {
+    // FIXED in Hono: existence is checked before membership.
+    expect((await http.get(`/api/expenses/group/${UNKNOWN_UUID}`, alice.id)).status).toBe(
+      isHono() ? 404 : 403,
+    );
   });
 
   it.each([
@@ -160,7 +166,7 @@ describe('GET /api/expenses/:id', () => {
     const res = await http.get(`/api/expenses/${created.body.data.id}`, bob.id);
     expect(res.status).toBe(200);
     label(created.body.data.id, 'expense:dinner');
-    expect(snap(res)).toMatchSnapshot();
+    expect(snapLegacySplitStrings(res)).toMatchSnapshot();
   });
 
   // CHARACTERIZATION (suspected bug / security): no membership check, so any authenticated
@@ -211,7 +217,7 @@ describe('PUT /api/expenses/:id', () => {
       expenseDate: FIXED_DATE_2,
     });
     expect(res.status).toBe(200);
-    expect(snap(res)).toMatchSnapshot();
+    expect(snapLegacySplitStrings(res)).toMatchSnapshot();
   });
 
   it('a group admin who is not the payer can update', async () => {
@@ -244,7 +250,7 @@ describe('PUT /api/expenses/:id', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.amount).toBe(60);
     expect(res.body.data.splits).toHaveLength(3);
-    expect(snap(res)).toMatchSnapshot();
+    expect(snapLegacySplitStrings(res)).toMatchSnapshot();
   });
 
   it('400 when new splits do not match the existing amount', async () => {
@@ -258,12 +264,12 @@ describe('PUT /api/expenses/:id', () => {
   // CHARACTERIZATION (suspected bug): changing `amount` without `splits` leaves the old splits
   // in place, so the expense total and its splits disagree and balances stop summing to zero
   // (expense.service.ts:245-257).
-  it('amount-only update leaves stale splits', async () => {
+  it.skipIf(!ported('balances'))('amount-only update leaves stale splits', async () => {
     const res = await http.put(`/api/expenses/${expenseId}`, bob.id, { amount: 500 });
     expect(res.status).toBe(200);
     expect(res.body.data.amount).toBe(500);
     const total = res.body.data.splits.reduce(
-      (acc: number, s: { amount: string }) => acc + parseFloat(s.amount),
+      (acc: number, s: { amount: string | number }) => acc + Number(s.amount),
       0,
     );
     expect(total).toBeCloseTo(100, 2);

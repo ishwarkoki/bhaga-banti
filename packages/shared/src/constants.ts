@@ -87,6 +87,8 @@ export const ERROR_MESSAGES = {
   USER_NOT_FOUND: 'User not found / ବ୍ୟବହାରକାରୀ ମିଳିଲେ ନାହିଁ',
 
   // Expenses
+  INVALID_DECIMALS:
+    'Amounts allow at most 2 decimal places / ପରିମାଣରେ ସର୍ବାଧିକ ୨ ଦଶମିକ ଅଙ୍କ ଅନୁମୋଦିତ',
   EXPENSE_NOT_FOUND: 'Expense not found / ଖର୍ଚ୍ଚ ମିଳୁନାହିଁ',
   INVALID_SPLIT: 'Invalid split amounts / ଅବୈଧ ବାଣ୍ଟିବାର ପରିମାଣ',
 

@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@bhaga/shared/constants';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   FIXED_DATE,
@@ -8,6 +9,9 @@ import {
   createUser,
   emails,
   getDb,
+  isHono,
+  ported,
+  snapLegacySplitStrings,
   settle,
   snap,
   verbs,
@@ -57,12 +61,11 @@ describe('POST /api/expenses', () => {
       });
       expect(typeof res.body.data.amount).toBe('number');
       expect(res.body.data.amount).toBe(100);
-      expect(res.body.data.splits.map((s: { amount: unknown }) => s.amount)).toEqual([
-        '33.34',
-        '33.33',
-        '33.33',
-      ]);
-      expect(snap(res)).toMatchSnapshot();
+      // FIXED in Hono: split amounts are numbers too.
+      expect(res.body.data.splits.map((s: { amount: unknown }) => s.amount)).toEqual(
+        isHono() ? [33.34, 33.33, 33.33] : ['33.34', '33.33', '33.33'],
+      );
+      expect(snapLegacySplitStrings(res)).toMatchSnapshot();
     });
 
     it('get by id: same mixed shape as create', async () => {
@@ -73,7 +76,8 @@ describe('POST /api/expenses', () => {
       });
       const res = await http.get(`/api/expenses/${created.body.data.id}`, alice.id);
       expect(typeof res.body.data.amount).toBe('number');
-      expect(typeof res.body.data.splits[0].amount).toBe('string');
+      // FIXED in Hono: numbers, not numeric strings.
+      expect(typeof res.body.data.splits[0].amount).toBe(isHono() ? 'number' : 'string');
     });
 
     it('12.5 is returned as the number 12.5 (top-level) and the string "6.25" (nested split)', async () => {
@@ -86,13 +90,27 @@ describe('POST /api/expenses', () => {
         ],
       });
       expect(created.body.data.amount).toBe(12.5);
-      expect(created.body.data.splits[0].amount).toBe('6.25');
+      // FIXED in Hono: split amounts are numbers.
+      expect(created.body.data.splits[0].amount).toBe(isHono() ? 6.25 : '6.25');
       const list = await http.get(`/api/expenses/group/${groupId}`, alice.id);
       expect(list.body.data.expenses[0].amount).toBe(12.5);
       expect(list.body.data.expenses[0].splits[0].amount).toBe(6.25);
     });
 
     it('amounts with more than 2 decimals are rounded by the numeric(12,2) column (nested numerics lose trailing zeros)', async () => {
+      if (isHono()) {
+        // FIXED in Hono: more than 2 decimals is a 400 instead of silent rounding.
+        const res = await http.post('/api/expenses', alice.id, {
+          groupId,
+          amount: 10.004,
+          description: 'Too precise',
+          expenseDate: FIXED_DATE,
+          splits: [{ userId: alice.id, amount: 10.004 }],
+        });
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe(ERROR_MESSAGES.INVALID_DECIMALS);
+        return;
+      }
       const created = await createExpense(api, alice.id, {
         groupId,
         amount: 10.004,
@@ -155,7 +173,7 @@ describe('POST /api/expenses', () => {
         ],
       });
       expect(res.status).toBe(201);
-      expect(snap(res)).toMatchSnapshot();
+      expect(snapLegacySplitStrings(res)).toMatchSnapshot();
     });
 
     it('percentage: percentage is stored alongside the amount', async () => {
@@ -170,12 +188,11 @@ describe('POST /api/expenses', () => {
         ],
       });
       expect(res.status).toBe(201);
-      expect(res.body.data.splits.map((s: { percentage: unknown }) => s.percentage)).toEqual([
-        '50',
-        '30',
-        '20',
-      ]);
-      expect(snap(res)).toMatchSnapshot();
+      // FIXED in Hono: percentages are numbers.
+      expect(res.body.data.splits.map((s: { percentage: unknown }) => s.percentage)).toEqual(
+        isHono() ? [50, 30, 20] : ['50', '30', '20'],
+      );
+      expect(snapLegacySplitStrings(res)).toMatchSnapshot();
     });
 
     // CHARACTERIZATION (suspected bug): percentages are never validated to sum to 100
@@ -206,7 +223,8 @@ describe('POST /api/expenses', () => {
         ],
       });
       expect(res.status).toBe(201);
-      expect(res.body.data.splits[1].percentage).toBeNull();
+      // FIXED in Hono: a 0 percentage is kept, not dropped to null.
+      expect(res.body.data.splits[1].percentage).toBe(isHono() ? 0 : null);
     });
 
     // CHARACTERIZATION (suspected bug): the `shares` field is accepted by the validator but
@@ -224,12 +242,11 @@ describe('POST /api/expenses', () => {
       });
       expect(res.status).toBe(201);
       expect(res.body.data.splitType).toBe('shares');
-      expect(res.body.data.splits.map((s: { shares: unknown }) => s.shares)).toEqual([
-        null,
-        null,
-        null,
-      ]);
-      expect(snap(res)).toMatchSnapshot();
+      // FIXED in Hono: shares are persisted (hundredths in the DB) and returned as numbers.
+      expect(res.body.data.splits.map((s: { shares: unknown }) => s.shares)).toEqual(
+        isHono() ? [3, 2, 1] : [null, null, null],
+      );
+      if (!isHono()) expect(snap(res)).toMatchSnapshot();
     });
 
     // splits are not required to match splitType semantics at all
@@ -260,7 +277,8 @@ describe('POST /api/expenses', () => {
       expect(snap(res)).toMatchSnapshot();
     });
 
-    it('a 0.005 difference is accepted', async () => {
+    // FIXED in Hono: 49.995 has more than 2 decimals -> 400 (Express rounded it away).
+    it('a 0.005 difference is accepted (Express) / rejected as sub-paisa precision (Hono)', async () => {
       const res = await http.post('/api/expenses', alice.id, {
         groupId,
         amount: 100,
@@ -271,13 +289,14 @@ describe('POST /api/expenses', () => {
           { userId: bob.id, amount: 49.995 },
         ],
       });
-      expect(res.status).toBe(201);
+      expect(res.status).toBe(isHono() ? 400 : 201);
     });
 
     // CHARACTERIZATION (suspected bug): 33.33 * 3 = 99.99, which is exactly 0.01 away from
     // 100, but the float comparison `Math.abs(sum - total) <= 0.01` evaluates 0.0100000000000051
     // <= 0.01 and rejects it. A naive client splitting 100 three ways with floor(33.333...) fails.
-    it('rejects three splits of 33.33 for 100 because of float error in the tolerance check', async () => {
+    // FIXED in Hono: the tolerance is 1 paisa in exact integers, so this is accepted.
+    it('three splits of 33.33 for 100: rejected by float error (Express) / accepted (Hono)', async () => {
       const res = await http.post('/api/expenses', alice.id, {
         groupId,
         amount: 100,
@@ -289,7 +308,7 @@ describe('POST /api/expenses', () => {
           { userId: carol.id, amount: 33.33 },
         ],
       });
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(isHono() ? 201 : 400);
     });
 
     it('a 0.01 difference that is exact in floats is accepted', async () => {
@@ -344,7 +363,7 @@ describe('POST /api/expenses', () => {
       expect(snap(res)).toMatchSnapshot();
     });
 
-    it('unknown group -> 403', async () => {
+    it('unknown group -> 403 (Express) / 404 (Hono)', async () => {
       const res = await http.post('/api/expenses', alice.id, {
         groupId: UNKNOWN_UUID,
         amount: 10,
@@ -352,32 +371,37 @@ describe('POST /api/expenses', () => {
         expenseDate: FIXED_DATE,
         splits: [{ userId: alice.id, amount: 10 }],
       });
-      expect(res.status).toBe(403);
+      // FIXED in Hono: existence is checked before membership.
+      expect(res.status).toBe(isHono() ? 404 : 403);
     });
 
     // CHARACTERIZATION (suspected bug): split users are not required to be group members
     // (expense.service.ts:36-70). A non-member with an account can be charged and then shows
     // up in the group's balances.
-    it('splits may include users who are not in the group', async () => {
-      const res = await createExpense(api, alice.id, {
-        groupId,
-        amount: 20,
-        splits: [
-          { userId: alice.id, amount: 10 },
-          { userId: dave.id, amount: 10 },
-        ],
-      });
-      expect(res.status).toBe(201);
-      const balances = await http.get(`/api/groups/${groupId}/balances`, alice.id);
-      expect(balances.body.data.balances.map((b: { userId: string }) => b.userId)).toContain(
-        dave.id,
-      );
-    });
+    it.skipIf(!ported('balances'))(
+      'splits may include users who are not in the group',
+      async () => {
+        const res = await createExpense(api, alice.id, {
+          groupId,
+          amount: 20,
+          splits: [
+            { userId: alice.id, amount: 10 },
+            { userId: dave.id, amount: 10 },
+          ],
+        });
+        expect(res.status).toBe(201);
+        const balances = await http.get(`/api/groups/${groupId}/balances`, alice.id);
+        expect(balances.body.data.balances.map((b: { userId: string }) => b.userId)).toContain(
+          dave.id,
+        );
+      },
+    );
 
     // CHARACTERIZATION (suspected bug): a split for a user id that does not exist violates the
     // FK and surfaces as a 500 instead of a 4xx. The expense row is inserted first and is NOT
     // rolled back (no transaction), leaving an expense without splits.
-    it('split for an unknown user -> 500 and an orphan expense without splits', async () => {
+    // FIXED in Hono: unknown split users are 404 and nothing is written (batched insert).
+    it('split for an unknown user -> 500 + orphan expense (Express) / 404 + nothing written (Hono)', async () => {
       const res = await http.post('/api/expenses', alice.id, {
         groupId,
         amount: 10,
@@ -385,9 +409,16 @@ describe('POST /api/expenses', () => {
         expenseDate: FIXED_DATE,
         splits: [{ userId: UNKNOWN_UUID, amount: 10 }],
       });
-      expect(res.status).toBe(500);
       expect(res.body.success).toBe(false);
       const db = getDb();
+      if (isHono()) {
+        expect(res.status).toBe(404);
+        expect(res.body.error).toBe(ERROR_MESSAGES.USER_NOT_FOUND);
+        expect(await db.select().from(schema.expenses)).toHaveLength(0);
+        expect(await db.select().from(schema.expenseSplits)).toHaveLength(0);
+        return;
+      }
+      expect(res.status).toBe(500);
       expect(await db.select().from(schema.expenses)).toHaveLength(1);
       expect(await db.select().from(schema.expenseSplits)).toHaveLength(0);
     });

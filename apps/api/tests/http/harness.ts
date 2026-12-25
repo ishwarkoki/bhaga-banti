@@ -311,6 +311,25 @@ export function snap(res: ClientResponse) {
   return { status: res.status, body: normalize(res.body) };
 }
 
+/**
+ * FIXED in Hono: create/get/update responses carry split `amount`/`percentage` as JSON numbers
+ * (Express leaked Postgres numeric strings there). On Hono this asserts they are numbers and
+ * stringifies them so the Express-recorded snapshot still guards everything else.
+ */
+export function snapLegacySplitStrings(res: ClientResponse) {
+  if (isHono()) {
+    for (const split of res.body?.data?.splits ?? []) {
+      if (typeof split.amount !== 'number') throw new Error('Hono split amount must be a number');
+      split.amount = String(split.amount);
+      if (split.percentage !== null) {
+        if (typeof split.percentage !== 'number') throw new Error('percentage must be a number');
+        split.percentage = String(split.percentage);
+      }
+    }
+  }
+  return snap(res);
+}
+
 // ---------------------------------------------------------------------------
 // Scenario helpers (all go through the public HTTP API)
 // ---------------------------------------------------------------------------
