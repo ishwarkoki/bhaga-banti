@@ -99,12 +99,12 @@ export const FEATURES: readonly Feature[] = [
     status: 'live',
     apiRoutes: ['GET /api/groups/:groupId/simplify'],
   },
-  // Beta
+  // Previously beta, now ported to Hono
   {
     id: 'settlements',
     label: 'Record a settlement',
     description: 'Mark a payment between two members so balances update.',
-    status: 'beta',
+    status: 'live',
     apiRoutes: [
       'POST /api/settlements',
       'GET /api/settlements/group/:groupId',
@@ -116,7 +116,7 @@ export const FEATURES: readonly Feature[] = [
     id: 'invites',
     label: 'Invite links',
     description: 'Share a link so friends can join a group.',
-    status: 'beta',
+    status: 'live',
     apiRoutes: [
       'POST /api/groups/:groupId/invites',
       'GET /api/groups/:groupId/invites',
