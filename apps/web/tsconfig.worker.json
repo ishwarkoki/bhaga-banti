@@ -1,0 +1,10 @@
+{
+  // The tiny Worker that serves dist/ and forwards /api/* to the API Worker.
+  "extends": "@bhaga/config/tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["worker.ts"]
+}

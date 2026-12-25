@@ -7,3 +7,7 @@ pnpm-lock.yaml
 .claude
 apps/api/src/config/swagger-generated.json
 .wrangler
+apps/web/src/routeTree.gen.ts
+apps/web/dev-dist
+apps/web/playwright-report
+apps/web/test-results

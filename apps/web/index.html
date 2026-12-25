@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Split shared expenses in rupees and settle up over UPI." />
+    <meta name="theme-color" content="#C2361F" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Bhaga-Banti</title>
+    <script>
+      // Apply the saved or system theme before first paint (no flash).
+      (function () {
+        try {
+          var t = localStorage.getItem('bb-theme');
+          var dark =
+            t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          var l = localStorage.getItem('bb-lang');
+          if (l === 'or') document.documentElement.lang = 'or';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,259 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/red-hat-display/wght.css';
+@import '@fontsource-variable/noto-sans-oriya/wght.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens (see DESIGN.md). Raw palette lives in CSS variables so the night theme
+ * can swap them; Tailwind utilities (bg-sindura, text-owed, ...) map onto the variables.
+ */
+:root {
+  --c-sindura: #c2361f;
+  --c-sindura-deep: #9a2816;
+  --c-on-sindura: #fff8f2;
+  --c-on-sindura-muted: #ffd9cc;
+  --c-haldi: #e7a318;
+  --c-on-haldi: #1d1712;
+  --c-kajal: #1d1712;
+  --c-kajal-muted: #5f554c;
+  --c-khadi: #f6f3ee;
+  --c-surface: #ffffff;
+  --c-surface-sunk: #efeae3;
+  --c-line: rgb(29 23 18 / 0.12);
+  --c-line-strong: rgb(29 23 18 / 0.24);
+  --c-owed: #0e7468;
+  --c-owed-soft: #dcf1ec;
+  --c-owe: #a94f08;
+  --c-owe-soft: #fbe9d8;
+  --c-danger: #b42318;
+  --c-focus: #1d1712;
+  color-scheme: light;
+}
+
+.dark {
+  --c-sindura: #a3311f;
+  --c-sindura-deep: #7f2416;
+  --c-on-sindura: #fff3ec;
+  --c-on-sindura-muted: #f4c3b5;
+  --c-haldi: #e9ae3c;
+  --c-on-haldi: #1d1712;
+  --c-kajal: #f2ece4;
+  --c-kajal-muted: #b9afbd;
+  --c-khadi: #211c26;
+  --c-surface: #2b2531;
+  --c-surface-sunk: #1a1620;
+  --c-line: rgb(242 236 228 / 0.12);
+  --c-line-strong: rgb(242 236 228 / 0.26);
+  --c-owed: #4cc9b4;
+  --c-owed-soft: rgb(76 201 180 / 0.14);
+  --c-owe: #f2a05a;
+  --c-owe-soft: rgb(242 160 90 / 0.14);
+  --c-danger: #ff8a7a;
+  --c-focus: #e9ae3c;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-sindura: var(--c-sindura);
+  --color-sindura-deep: var(--c-sindura-deep);
+  --color-on-sindura: var(--c-on-sindura);
+  --color-on-sindura-muted: var(--c-on-sindura-muted);
+  --color-haldi: var(--c-haldi);
+  --color-on-haldi: var(--c-on-haldi);
+  --color-kajal: var(--c-kajal);
+  --color-kajal-muted: var(--c-kajal-muted);
+  --color-khadi: var(--c-khadi);
+  --color-surface: var(--c-surface);
+  --color-surface-sunk: var(--c-surface-sunk);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-owed: var(--c-owed);
+  --color-owed-soft: var(--c-owed-soft);
+  --color-owe: var(--c-owe);
+  --color-owe-soft: var(--c-owe-soft);
+  --color-danger: var(--c-danger);
+  --color-focus: var(--c-focus);
+}
+
+@theme {
+  --font-sans: 'Inter Variable', 'Noto Sans Oriya Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    'Red Hat Display Variable', 'Noto Sans Oriya Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale (rem). Nothing below 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.2;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.1;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 1.05;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1.05;
+  --text-5xl: 3.75rem;
+  --text-5xl--line-height: 1.02;
+
+  /* Radius by hierarchy: controls small, sheets large; not one radius everywhere. */
+  --radius-control: 0.625rem;
+  --radius-panel: 1rem;
+  --radius-sheet: 1.5rem;
+
+  --spacing-tap: 2.75rem; /* 44px minimum touch target */
+  --spacing-tabbar: 4.25rem;
+  --container-content: 77.5rem; /* 1240px */
+
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  html,
+  body {
+    background-color: var(--c-khadi);
+    color: var(--c-kajal);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  :lang(or) body,
+  body:lang(or) {
+    line-height: 1.7;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 1rem; /* 16px: prevents iOS zoom on focus */
+  }
+  :focus-visible {
+    outline: 3px solid var(--c-focus);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--c-haldi);
+    color: var(--c-on-haldi);
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Pattachitra-style border: a row of haldi triangles over a thin rule, under every
+     sindura band. The one ornament in the system. */
+  .patta-border {
+    height: 12px;
+    background-color: var(--c-sindura);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12'%3E%3Cpath d='M0 12 9 3l9 9z' fill='%23e7a318'/%3E%3Ccircle cx='9' cy='10' r='1.4' fill='%23c2361f'/%3E%3C/svg%3E"),
+      linear-gradient(var(--c-haldi), var(--c-haldi));
+    background-repeat: repeat-x, no-repeat;
+    background-size:
+      18px 12px,
+      100% 2px;
+    background-position:
+      0 0,
+      0 100%;
+  }
+  .dark .patta-border {
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12'%3E%3Cpath d='M0 12 9 3l9 9z' fill='%23e9ae3c'/%3E%3Ccircle cx='9' cy='10' r='1.4' fill='%23a3311f'/%3E%3C/svg%3E"),
+      linear-gradient(var(--c-haldi), var(--c-haldi));
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pl-safe {
+    padding-left: env(safe-area-inset-left);
+  }
+  .pr-safe {
+    padding-right: env(safe-area-inset-right);
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+}
+
+/* The one orchestrated moment: the balance figure settles in. */
+@keyframes balance-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-balance-in {
+  animation: balance-in 420ms var(--ease-out-soft) both;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+.animate-sheet-up {
+  animation: sheet-up 260ms var(--ease-out-soft) both;
+}
+.animate-fade-in {
+  animation: fade-in 180ms ease-out both;
+}
+.animate-skeleton {
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

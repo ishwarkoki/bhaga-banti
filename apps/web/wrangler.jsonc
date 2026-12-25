@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bhaga-banti-web",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  // Workers static assets: the Vite build. Unknown paths serve index.html (SPA routing).
+  // /api/* runs the Worker first so it can be forwarded to the API Worker.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  // One origin for the browser: no CORS, first-party Better Auth cookies.
+  "services": [{ "binding": "API", "service": "bhaga-banti-api" }],
+}
