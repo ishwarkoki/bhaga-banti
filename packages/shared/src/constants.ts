@@ -104,6 +104,7 @@ export const ERROR_MESSAGES = {
 export const SUCCESS_MESSAGES = {
   GROUP_CREATED: 'Group created successfully / ଗ୍ରୁପ୍ ସଫଳତାର ସହ ସୃଷ୍ଟି ହେଲା',
   EXPENSE_ADDED: 'Expense added successfully / ଖର୍ଚ୍ଚ ସଫଳତାର ସହ ଯୋଡ଼ାଗଲା',
+  SETTLEMENT_DELETED: 'Settlement deleted successfully / ନିଷ୍ପତ୍ତି ସଫଳତାର ସହ ବିଲୋପ ହେଲା',
   SETTLEMENT_RECORDED: 'Settlement recorded successfully / ନିଷ୍ପତ୍ତି ସଫଳତାର ସହ ରେକର୍ଡ ହେଲା',
   INVITE_SENT: 'Invitation sent successfully / ଆମନ୍ତ୍ରଣ ସଫଳତାର ସହ ପଠାଗଲା',
   JOINED_GROUP: 'Joined group successfully / ଗ୍ରୁପ୍ ସଫଳତାର ସହ ଯୋଗଦାନ କଲେ',

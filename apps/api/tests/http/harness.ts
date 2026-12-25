@@ -10,6 +10,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PgliteDatabase } from 'drizzle-orm/pglite';
 import * as pgSchema from '@bhaga/db';
+import { toPaise } from '@bhaga/shared/money';
 import { PORTED_DOMAINS, type Domain } from './ported.js';
 
 // ---------------------------------------------------------------------------
@@ -392,9 +393,12 @@ export async function seedSettlement(input: {
   amount: string;
   method?: 'cash' | 'upi' | 'bank_transfer' | 'other';
 }) {
-  const [row] = await getDb()
+  const { amount, ...rest } = input;
+  // Hono/D1 stores integer paise; Express stores numeric(12,2) strings.
+  const money = isHono() ? { amountPaise: toPaise(amount) } : { amount };
+  const [row] = await (getDb() as any)
     .insert(schema.settlements)
-    .values({ id: randomUUID(), ...input })
+    .values({ id: randomUUID(), ...rest, ...money })
     .returning();
   return row;
 }
