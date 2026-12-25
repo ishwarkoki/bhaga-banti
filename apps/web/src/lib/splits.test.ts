@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeSplits } from './splits';
+import { computeSplits, parseDecimal, sanitizeDecimal } from './splits';
 
 const sum = (lines: { amount: number }[]) =>
   Math.round(lines.reduce((a, l) => a + l.amount, 0) * 100) / 100;
@@ -33,5 +33,26 @@ describe('computeSplits', () => {
   it('weights by shares (default one share each)', () => {
     const result = computeSplits(900, 'shares', ['a', 'b'], { a: 2 });
     expect(result.lines.map((l) => l.amount)).toEqual([600, 300]);
+  });
+});
+
+describe('input helpers', () => {
+  it('keeps typed numbers to two decimals', () => {
+    expect(sanitizeDecimal('12.345')).toBe('12.34');
+    expect(sanitizeDecimal('₹1,200.5abc')).toBe('1200.5');
+    expect(sanitizeDecimal('1.')).toBe('1.');
+    expect(sanitizeDecimal('1.2.3')).toBe('1.2');
+  });
+
+  it('parses empty or partial text as undefined', () => {
+    expect(parseDecimal('')).toBeUndefined();
+    expect(parseDecimal(undefined)).toBeUndefined();
+    expect(parseDecimal('12.5')).toBe(12.5);
+  });
+
+  it('rounds fractional shares without losing paise', () => {
+    const result = computeSplits(100, 'shares', ['a', 'b'], { a: 1.5, b: 1 });
+    expect(result.lines.map((l) => l.amount)).toEqual([60, 40]);
+    expect(sum(result.lines)).toBe(100);
   });
 });
