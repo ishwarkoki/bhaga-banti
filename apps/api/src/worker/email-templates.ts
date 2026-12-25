@@ -39,4 +39,14 @@ export const emailTemplates = {
     <p>Your balance has been updated accordingly.</p>`,
     ),
   }),
+
+  settlementRecorded: (to: string, fromName: string, amount: string): EmailMessage => ({
+    to,
+    subject: 'Payment Received!',
+    html: layout(
+      'Payment Received',
+      `<p>You received <strong>₹${escapeHtml(amount)}</strong> from ${escapeHtml(fromName)}.</p>
+    <p>Your balance has been updated.</p>`,
+    ),
+  }),
 };

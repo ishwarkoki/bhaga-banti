@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, relations } from 'drizzle-orm';
 import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 import { users } from './users.js';
 import { groups } from './groups.js';
@@ -34,6 +34,12 @@ export const settlements = sqliteTable(
   },
   (t) => [index('settlements_group_id_idx').on(t.groupId)],
 );
+
+export const settlementsRelations = relations(settlements, ({ one }) => ({
+  group: one(groups, { fields: [settlements.groupId], references: [groups.id] }),
+  fromUser: one(users, { fields: [settlements.fromUserId], references: [users.id] }),
+  toUser: one(users, { fields: [settlements.toUserId], references: [users.id] }),
+}));
 
 export type Settlement = typeof settlements.$inferSelect;
 export type NewSettlement = typeof settlements.$inferInsert;
