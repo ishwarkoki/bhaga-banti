@@ -12,6 +12,7 @@ import { requestLogger } from './request-logger.js';
 import { corsPolicy, securityHeaders } from './security.js';
 import { groupInviteRoutes, inviteRoutes } from './routes/invites.js';
 import { settlementRoutes } from './routes/settlements.js';
+import { balanceRoutes, groupBalanceRoutes } from './routes/balances.js';
 
 const app = new Hono<AppEnv>();
 
@@ -67,6 +68,8 @@ const routes = app
   // Domain sub-apps (chained so AppType carries their routes for `hc`).
   .route('/api/groups', groupRoutes)
   .route('/api/groups', groupInviteRoutes)
+  .route('/api/groups', groupBalanceRoutes)
+  .route('/api/balances', balanceRoutes)
   .route('/api/expenses', expenseRoutes)
   .route('/api/settlements', settlementRoutes)
   .route('/api/invites', inviteRoutes);

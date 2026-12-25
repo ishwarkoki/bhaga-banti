@@ -4,6 +4,7 @@ import {
   formatCurrency,
   formatIndianNumber,
   simplifyDebts,
+  simplifyDebtsPaise,
   splitEqual,
   validateSplits,
   type Balance,
@@ -294,5 +295,31 @@ describe('simplifyDebts', () => {
       const balances = [user('c', 60), user('d1', -10), user('d2', -20), user('d3', -30)];
       expect(simplifyDebts(balances)).toHaveLength(3);
     });
+  });
+});
+
+describe('simplifyDebtsPaise', () => {
+  const p = (userId: string, amountPaise: number) => ({
+    userId,
+    userName: userId,
+    userEmail: `${userId}@x.test`,
+    amountPaise,
+  });
+
+  it('settles exactly and preserves every net balance', () => {
+    const input = [p('a', 6666), p('b', -3333), p('c', -3333)];
+    const txs = simplifyDebtsPaise(input);
+    expect(txs).toHaveLength(2);
+    const net = new Map(input.map((b) => [b.userId, b.amountPaise]));
+    for (const t of txs) {
+      net.set(t.from.userId, net.get(t.from.userId)! + t.amountPaise);
+      net.set(t.to.userId, net.get(t.to.userId)! - t.amountPaise);
+    }
+    expect([...net.values()]).toEqual([0, 0, 0]);
+  });
+
+  it('returns nothing for fewer than two balances or all-zero', () => {
+    expect(simplifyDebtsPaise([p('a', 100)])).toEqual([]);
+    expect(simplifyDebtsPaise([p('a', 0), p('b', 0)])).toEqual([]);
   });
 });
