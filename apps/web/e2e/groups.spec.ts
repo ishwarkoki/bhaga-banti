@@ -1,0 +1,146 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+
+/**
+ * Happy path: sign in (mocked session), create a group, add an expense with an exact split,
+ * see it in the list. The API is stubbed at the network layer so the spec runs against
+ * `vite preview` alone; the same flow runs against `wrangler dev` by dropping `mockApi`.
+ */
+const ME = { id: 'u1', name: 'Asha Mohanty', email: 'asha@example.com', image: null };
+const FRIEND = { id: 'u2', name: 'Biswa Das', email: 'biswa@example.com', image: null };
+const GROUP_ID = '8d1c2f4a-5b6e-4f70-9a81-0b2c3d4e5f60';
+
+const json = (route: Route, data: unknown, status = 200) =>
+  route.fulfill({ status, json: { success: true, data } });
+
+async function mockApi(page: Page) {
+  const groups: unknown[] = [];
+  const expenses: unknown[] = [];
+  const members = [ME, FRIEND].map((user, i) => ({
+    id: `m${i}`,
+    groupId: GROUP_ID,
+    userId: user.id,
+    role: i === 0 ? 'admin' : 'member',
+    joinedAt: '2026-01-01T00:00:00.000Z',
+    user,
+  }));
+  const group = (name: string) => ({
+    id: GROUP_ID,
+    name,
+    description: null,
+    createdBy: ME.id,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    members,
+  });
+
+  await page.route('**/api/auth/get-session', (route) =>
+    route.fulfill({
+      json: {
+        user: { ...ME, emailVerified: true },
+        session: { id: 's1', userId: ME.id, expiresAt: '2030-01-01T00:00:00.000Z', token: 't' },
+      },
+    }),
+  );
+  await page.route('**/api/**', async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    const method = request.method();
+    if (pathname.startsWith('/api/auth/')) return route.fallback();
+    if (pathname === '/api/groups' && method === 'POST') {
+      const created = group((request.postDataJSON() as { name: string }).name);
+      groups.push(created);
+      return json(route, created, 201);
+    }
+    if (pathname === '/api/groups') {
+      return json(route, {
+        groups,
+        pagination: { page: 1, limit: 100, total: groups.length, totalPages: 1 },
+      });
+    }
+    if (pathname === `/api/groups/${GROUP_ID}`) return json(route, groups[0]);
+    if (pathname === `/api/groups/${GROUP_ID}/simplify`) {
+      return json(route, {
+        group: { id: GROUP_ID, name: 'Puri trip', currency: 'INR' },
+        balances: [],
+        simplifiedDebts: [],
+        totalTransactions: 0,
+      });
+    }
+    if (pathname === `/api/expenses/group/${GROUP_ID}`) {
+      return json(route, {
+        expenses,
+        pagination: { page: 1, limit: 100, total: expenses.length, totalPages: 1 },
+      });
+    }
+    if (pathname === '/api/expenses' && method === 'POST') {
+      const body = request.postDataJSON() as {
+        description: string;
+        amount: number;
+        splits: { userId: string; amount: number }[];
+      };
+      const created = {
+        id: 'e1',
+        groupId: GROUP_ID,
+        paidBy: ME.id,
+        payer: ME,
+        description: body.description,
+        amount: body.amount,
+        category: 'other',
+        splitType: 'exact',
+        expenseDate: new Date().toISOString(),
+        notes: null,
+        receiptUrl: null,
+        isRecurring: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        splits: body.splits.map((s, i) => ({
+          id: `s${i}`,
+          expenseId: 'e1',
+          ...s,
+          percentage: null,
+          shares: null,
+          user: s.userId === ME.id ? ME : FRIEND,
+        })),
+      };
+      expenses.unshift(created);
+      return json(route, created, 201);
+    }
+    return json(route, { totalOwed: 0, totalOwes: 0, netBalance: 0, groupBalances: [] });
+  });
+}
+
+test('create a group and add an exact-split expense', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/groups');
+  await expect(page.getByRole('heading', { level: 1, name: 'Groups' })).toBeVisible();
+
+  await page
+    .getByRole('button', { name: /New group/ })
+    .first()
+    .click();
+  await page.getByLabel('Group name').fill('Puri trip');
+  await page.getByRole('button', { name: 'Create group' }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/groups/${GROUP_ID}`));
+  await expect(page.getByRole('heading', { level: 1, name: 'Puri trip' })).toBeVisible();
+
+  await page
+    .getByRole('button', { name: /^Add expense/ })
+    .first()
+    .click();
+  const sheet = page.getByRole('dialog', { name: 'Add expense' });
+  await sheet.getByLabel('Amount').fill('500');
+  await sheet.getByLabel('What was it for?').fill('Dinner at Dalma');
+  await sheet.getByRole('radio', { name: 'Exact' }).click();
+  await sheet.getByLabel('You Exact').fill('200');
+  await expect(sheet.getByRole('status')).toContainText('₹300 left to assign');
+  await sheet.getByLabel('Biswa Das Exact').fill('300');
+  await expect(sheet.getByRole('status')).toContainText('Adds up');
+  await sheet.getByRole('button', { name: /^Add expense/ }).click();
+
+  await expect(page.getByRole('button', { name: /Dinner at Dalma/ })).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
