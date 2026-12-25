@@ -7,6 +7,7 @@ import type { AppEnv } from './env.js';
 import { AppError, notFound, onError } from './errors.js';
 import { rateLimit, requireAuth } from './middleware.js';
 import { groupRoutes } from './routes/groups.js';
+import { groupInviteRoutes, inviteRoutes } from './routes/invites.js';
 
 const app = new Hono<AppEnv>();
 
@@ -56,7 +57,9 @@ const routes = app
     return c.json({ success: true as const, data: { user } });
   })
   // Domain sub-apps (chained so AppType carries their routes for `hc`).
-  .route('/api/groups', groupRoutes);
+  .route('/api/groups', groupRoutes)
+  .route('/api/groups', groupInviteRoutes)
+  .route('/api/invites', inviteRoutes);
 
 export type AppType = typeof routes;
 

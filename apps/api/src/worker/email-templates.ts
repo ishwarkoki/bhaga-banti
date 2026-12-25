@@ -24,4 +24,22 @@ export const emailTemplates = {
     <p>You can now add expenses and see your balances in this group.</p>`,
     ),
   }),
+  groupInvite: (
+    to: string,
+    groupName: string,
+    invitedBy: string,
+    inviteLink: string,
+  ): EmailMessage => ({
+    to,
+    subject: `Invitation to join ${groupName}`,
+    html: layout(
+      "You're Invited!",
+      `<p>${escapeHtml(invitedBy)} has invited you to join the group "${escapeHtml(groupName)}" on Bhaga-Banti.</p>
+    <p>Click the button below to accept the invitation:</p>
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="${escapeHtml(inviteLink)}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">Accept Invitation</a>
+    </div>
+    <p style="color: #666; font-size: 14px;">This invitation link will expire in 7 days.</p>`,
+    ),
+  }),
 };
