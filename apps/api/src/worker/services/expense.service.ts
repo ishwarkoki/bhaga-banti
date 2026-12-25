@@ -79,7 +79,7 @@ function presentExpense<T extends { amountPaise: number; splits: SplitRow[] }>(e
  * - `shares` is persisted and `percentage: 0` is kept (Express dropped both)
  * - a split for an unknown user is 404 and nothing is written (Express: 500 + orphan expense)
  * - create/update write expense + splits atomically (D1 batch)
- * Still as Express: no membership check on read-by-id, split users need not be members, an
+ * Still as Express: split users need not be members, an
  * amount-only update leaves stale splits.
  */
 export class ExpenseService {
@@ -125,7 +125,7 @@ export class ExpenseService {
     return {
       result: {
         success: true as const,
-        data: await ExpenseService.getExpenseById(expenseId),
+        data: await ExpenseService.getExpenseById(expenseId, paidBy),
         message: SUCCESS_MESSAGES.EXPENSE_ADDED,
       },
       notification: {
@@ -144,7 +144,8 @@ export class ExpenseService {
     if (found.length !== unique.length) throw new AppError(ERROR_MESSAGES.USER_NOT_FOUND, 404);
   }
 
-  static async getExpenseById(expenseId: string) {
+  /** 404 if missing, then 403 unless `userId` is a member of the expense's group. */
+  static async getExpenseById(expenseId: string, userId: string) {
     const expense = await db.query.expenses.findFirst({
       where: eq(expenses.id, expenseId),
       with: {
@@ -154,6 +155,7 @@ export class ExpenseService {
       },
     });
     if (!expense) throw new AppError(ERROR_MESSAGES.EXPENSE_NOT_FOUND, 404);
+    await GroupService.assertAccess(expense.groupId, userId);
     return presentExpense(expense);
   }
 
@@ -240,7 +242,7 @@ export class ExpenseService {
 
     return {
       success: true as const,
-      data: await ExpenseService.getExpenseById(expenseId),
+      data: await ExpenseService.getExpenseById(expenseId, userId),
       message: 'Expense updated successfully / ଖର୍ଚ୍ଚ ସଫଳତାର ସହ ଅପଡେଟ୍ ହେଲା',
     };
   }
