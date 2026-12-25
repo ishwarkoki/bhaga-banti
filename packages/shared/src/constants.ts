@@ -100,6 +100,8 @@ export const ERROR_MESSAGES = {
   INVITE_EXPIRED: 'Invite link has expired / ଆମନ୍ତ୍ରଣ ଲିଙ୍କ୍ ମିଆଦି ପାରିଯାଇଛି',
   INVITE_REVOKED: 'Invite has been revoked / ଆମନ୍ତ୍ରଣ ବାତିଲ୍ କରାଯାଇଛି',
   INVITE_ALREADY_USED: 'Invite already used / ଆମନ୍ତ୍ରଣ ପୂର୍ବରୁ ବ୍ୟବହାର ହୋଇଛି',
+  INVITE_NOT_FOUND: 'Invite not found',
+  INVITE_INVALID: 'Invalid invite link / ଅବୈଧ ଆମନ୍ତ୍ରଣ ଲିଙ୍କ୍',
 };
 
 // Success Messages
@@ -109,5 +111,6 @@ export const SUCCESS_MESSAGES = {
   SETTLEMENT_DELETED: 'Settlement deleted successfully / ନିଷ୍ପତ୍ତି ସଫଳତାର ସହ ବିଲୋପ ହେଲା',
   SETTLEMENT_RECORDED: 'Settlement recorded successfully / ନିଷ୍ପତ୍ତି ସଫଳତାର ସହ ରେକର୍ଡ ହେଲା',
   INVITE_SENT: 'Invitation sent successfully / ଆମନ୍ତ୍ରଣ ସଫଳତାର ସହ ପଠାଗଲା',
+  INVITE_REVOKED: 'Invite revoked successfully / ଆମନ୍ତ୍ରଣ ସଫଳତାର ସହ ବାତିଲ୍ ହେଲା',
   JOINED_GROUP: 'Joined group successfully / ଗ୍ରୁପ୍ ସଫଳତାର ସହ ଯୋଗଦାନ କଲେ',
 };

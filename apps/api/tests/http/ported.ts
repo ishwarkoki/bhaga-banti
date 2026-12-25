@@ -16,7 +16,7 @@ export const DOMAIN_FILES = {
 
 export type Domain = keyof typeof DOMAIN_FILES;
 
-export const PORTED_DOMAINS: readonly Domain[] = ['groups', 'expenses', 'settlements'];
+export const PORTED_DOMAINS: readonly Domain[] = ['groups', 'expenses', 'settlements', 'invites'];
 
 /** Test files (globs relative to apps/api) the hono target runs. */
 export const honoTestFiles = (): string[] =>
