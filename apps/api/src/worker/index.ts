@@ -8,10 +8,16 @@ import { AppError, notFound, onError } from './errors.js';
 import { rateLimit, requireAuth } from './middleware.js';
 import { expenseRoutes } from './routes/expenses.js';
 import { groupRoutes } from './routes/groups.js';
+import { requestLogger } from './request-logger.js';
+import { corsPolicy, securityHeaders } from './security.js';
 import { groupInviteRoutes, inviteRoutes } from './routes/invites.js';
 import { settlementRoutes } from './routes/settlements.js';
 
 const app = new Hono<AppEnv>();
+
+app.use('*', requestLogger);
+app.use('*', securityHeaders);
+app.use('*', corsPolicy);
 
 // Per request: Drizzle over the D1 binding (exposed as `db` via
 // AsyncLocalStorage) and a Better Auth instance built from c.env.

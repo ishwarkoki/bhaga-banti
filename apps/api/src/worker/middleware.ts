@@ -25,18 +25,48 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
 
 type LimiterName = 'RATE_LIMIT_GENERAL' | 'RATE_LIMIT_AUTH' | 'RATE_LIMIT_INVITE';
 
+// Same wording as the Express limiters (src/middleware/rate-limit.ts).
+const LIMIT_MESSAGES: Record<LimiterName, { error: string; message: string }> = {
+  RATE_LIMIT_GENERAL: {
+    error: 'Too many requests, please try again later',
+    message: 'ଅନେକ ଅନୁରୋଧ, ଦୟାକରି ପରେ ପୁନଃଚେଷ୍ଟା କରନ୍ତୁ',
+  },
+  RATE_LIMIT_AUTH: {
+    error: 'Too many authentication attempts, please try again later',
+    message: 'ଅନେକ ପ୍ରାମାଣିକରଣ ଚେଷ୍ଟା, ଦୟାକରି ପରେ ପୁନଃଚେଷ୍ଟା କରନ୍ତୁ',
+  },
+  RATE_LIMIT_INVITE: {
+    error: 'Too many invite requests, please try again later',
+    message: 'ଅନେକ ଆମନ୍ତ୍ରଣ ଅନୁରୋଧ, ଦୟାକରି ପରେ ପୁନଃଚେଷ୍ଟା କରନ୍ତୁ',
+  },
+};
+
 /**
- * Workers Rate Limiting binding middleware, keyed by client IP. No-op when the
- * binding is absent (tests, environments without the binding).
+ * Workers Rate Limiting binding middleware. Keyed by user id when a session
+ * resolves, else by CF-Connecting-IP. No-op when the binding is absent (tests,
+ * local dev). Auth endpoints skip the session lookup and always key by IP.
  */
 export function rateLimit(binding: LimiterName) {
   return createMiddleware<AppEnv>(async (c, next) => {
     const limiter = (c.env as Bindings)[binding];
     if (limiter) {
-      const key = c.req.header('cf-connecting-ip') ?? 'anonymous';
-      const { success } = await limiter.limit({ key: `${binding}:${key}` });
+      let identity = `ip:${c.req.header('cf-connecting-ip') ?? 'anonymous'}`;
+      if (
+        binding !== 'RATE_LIMIT_AUTH' &&
+        (c.req.header('cookie') || c.req.header('authorization'))
+      ) {
+        try {
+          const result = await c.var.auth.api.getSession({ headers: c.req.raw.headers });
+          if (result?.user) identity = `user:${result.user.id}`;
+        } catch {
+          // fall back to IP keying
+        }
+      }
+      const { success } = await limiter.limit({ key: `${binding}:${identity}` });
       if (!success) {
-        throw new AppError('Too many requests, please try again later / ଅଧିକ ଅନୁରୋଧ', 429);
+        return c.json({ success: false as const, ...LIMIT_MESSAGES[binding] }, 429, {
+          'Retry-After': '60',
+        });
       }
     }
     await next();
