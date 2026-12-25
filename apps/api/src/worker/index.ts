@@ -7,8 +7,11 @@ import type { AppEnv } from './env.js';
 import { AppError, notFound, onError } from './errors.js';
 import { rateLimit, requireAuth } from './middleware.js';
 import { groupRoutes } from './routes/groups.js';
+import { requestLogger } from './request-logger.js';
 
 const app = new Hono<AppEnv>();
+
+app.use('*', requestLogger);
 
 // Per request: Drizzle over the D1 binding (exposed as `db` via
 // AsyncLocalStorage) and a Better Auth instance built from c.env.
