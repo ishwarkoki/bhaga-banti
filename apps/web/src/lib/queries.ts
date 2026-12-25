@@ -5,8 +5,10 @@ import type {
   Expense,
   Group,
   GroupBalances,
+  GroupInvite,
   InvitePreview,
   Pagination,
+  Settlement,
   SimplifiedDebts,
   UserTotals,
 } from './contracts';
@@ -64,5 +66,22 @@ export const inviteQuery = (token: string) =>
   queryOptions({
     queryKey: ['invite', token],
     queryFn: () => apiFetch<InvitePreview>(`/api/invites/${token}`),
+    retry: false,
+  });
+
+export const groupSettlementsQuery = (groupId: string) =>
+  queryOptions({
+    queryKey: ['groups', groupId, 'settlements'],
+    queryFn: () =>
+      apiFetch<{ settlements: Settlement[]; pagination: Pagination }>(
+        `/api/settlements/group/${groupId}?limit=20`,
+      ),
+  });
+
+/** Admin only: the API answers 403 to other members. */
+export const groupInvitesQuery = (groupId: string) =>
+  queryOptions({
+    queryKey: ['groups', groupId, 'invites'],
+    queryFn: () => apiFetch<GroupInvite[]>(`/api/groups/${groupId}/invites`),
     retry: false,
   });
