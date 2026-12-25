@@ -1,5 +1,5 @@
 import { getFeature, isAvailable } from '@bhaga/shared/features';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
   ArrowDownLeft,
@@ -7,11 +7,11 @@ import {
   ArrowUpRight,
   ChevronLeft,
   HandCoins,
-  Link2,
   Plus,
-  ReceiptIndianRupee,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ExpensesTab } from '@/components/group-expenses';
+import { MembersTab } from '@/components/group-members';
 import { Avatar } from '@/components/avatar';
 import { Band, Page } from '@/components/band';
 import { ComingSoonBadge } from '@/components/coming-soon';
@@ -25,9 +25,9 @@ import { Button } from '@/components/ui/button';
 import { Skeleton, RowsSkeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useT } from '@/i18n';
-import { apiFetch, errorMessage } from '@/lib/api';
+import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { directionOf, formatDate, formatINR, formatINRAbs } from '@/lib/format';
+import { directionOf, formatINR, formatINRAbs } from '@/lib/format';
 import { isPendingRoute } from '@/lib/query-client';
 import {
   groupBalancesQuery,
@@ -201,67 +201,6 @@ function HeroNet({ net }: { net: number }) {
   );
 }
 
-function ExpensesTab({ groupId, meId }: { groupId: string; meId?: string }) {
-  const t = useT();
-  const { openAddExpense } = useAddExpense();
-  const expenses = useQuery(groupExpensesQuery(groupId));
-
-  if (expenses.isPending) return <RowsSkeleton label={t('expenses')} />;
-  if (expenses.isError) {
-    return isPendingRoute(expenses.error) ? (
-      <PendingNotice />
-    ) : (
-      <ErrorRow message={errorMessage(expenses.error)} onRetry={() => void expenses.refetch()} />
-    );
-  }
-  if (expenses.data.expenses.length === 0) {
-    return (
-      <EmptyState
-        icon={ReceiptIndianRupee}
-        title={t('expensesEmptyTitle')}
-        body={t('expensesEmptyBody')}
-        action={
-          <Button onClick={() => openAddExpense(groupId)}>
-            <Plus aria-hidden="true" />
-            {t('addExpense')}
-          </Button>
-        }
-      />
-    );
-  }
-
-  return (
-    <ul className="divide-y divide-line">
-      {expenses.data.expenses.map((expense) => {
-        const myShare = expense.splits.find((s) => s.userId === meId)?.amount;
-        const paidByMe = expense.paidBy === meId;
-        return (
-          <li key={expense.id} className="flex min-h-16 items-center gap-3 py-3">
-            <span className="flex w-11 shrink-0 flex-col items-center text-kajal-muted">
-              <span className="text-xs">{formatDate(expense.expenseDate).split(' ')[1]}</span>
-              <span className="font-display text-xl leading-none font-bold text-kajal tabular">
-                {formatDate(expense.expenseDate).split(' ')[0]}
-              </span>
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-medium">{expense.description}</span>
-              <span className="truncate text-sm text-kajal-muted">
-                {t('paidFor', { name: paidByMe ? t('you') : expense.payer.name })}
-                {myShare !== undefined && !paidByMe
-                  ? `, ${t('yourShare', { amount: formatINR(myShare) })}`
-                  : ''}
-              </span>
-            </span>
-            <span className="shrink-0 text-right font-display text-lg font-bold tabular">
-              {formatINR(expense.amount)}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function BalancesTab({ groupId, meId }: { groupId: string; meId?: string }) {
   const t = useT();
   const balances = useQuery(groupBalancesQuery(groupId));
@@ -357,67 +296,5 @@ function SettleTab({ groupId, meId }: { groupId: string; meId?: string }) {
         );
       })}
     </ul>
-  );
-}
-
-function MembersTab({ groupId, meId }: { groupId: string; meId?: string }) {
-  const t = useT();
-  const group = useQuery(groupQuery(groupId));
-  const invite = useMutation({
-    mutationFn: () =>
-      apiFetch<{ invite: { inviteLink?: string; token: string } }>(
-        `/api/groups/${groupId}/invites`,
-        { method: 'POST', body: '{}' },
-      ),
-    onSuccess: async ({ invite: created }) => {
-      const link = created.inviteLink ?? `${window.location.origin}/invite/${created.token}`;
-      if (navigator.share) {
-        await navigator.share({ title: group.data?.name, url: link }).catch(() => undefined);
-      } else {
-        await navigator.clipboard?.writeText(link).catch(() => undefined);
-        toast.success(link);
-      }
-    },
-    onError: (error) => toast.error(errorMessage(error)),
-  });
-
-  if (group.isPending) return <RowsSkeleton label={t('members')} rows={3} />;
-  if (group.isError) {
-    return isPendingRoute(group.error) ? (
-      <PendingNotice />
-    ) : (
-      <ErrorRow message={errorMessage(group.error)} onRetry={() => void group.refetch()} />
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <ul className="divide-y divide-line">
-        {group.data.members.map((m) => (
-          <li key={m.userId} className="flex min-h-16 items-center gap-3 py-3">
-            <Avatar name={m.user.name} image={m.user.image} />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-medium">
-                {m.userId === meId ? `${m.user.name} (${t('you')})` : m.user.name}
-              </span>
-              <span className="truncate text-sm text-kajal-muted">{m.user.email}</span>
-            </span>
-            {m.role === 'admin' ? <Badge>{t('admin')}</Badge> : null}
-          </li>
-        ))}
-      </ul>
-      {isAvailable('invites') ? (
-        <Button
-          variant="outline"
-          className="self-start"
-          disabled={invite.isPending}
-          onClick={() => invite.mutate()}
-        >
-          <Link2 aria-hidden="true" />
-          {t('inviteMembers')}
-          <Badge tone="beta">{t('beta')}</Badge>
-        </Button>
-      ) : null}
-    </div>
   );
 }
