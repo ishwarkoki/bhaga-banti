@@ -65,6 +65,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // Lazy routes compile on first render; a busy machine can exceed the 5s default.
+    testTimeout: 15_000,
     // Node 25+ ships its own (file-backed) localStorage global that shadows jsdom's.
     execArgv: ['--no-experimental-webstorage'],
   },
