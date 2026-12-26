@@ -1,14 +1,3 @@
-/**
- * IMPORTANT (characterization): like settlements, InviteService uses the relational query API
- * with `with: { group, invitedBy }` on `invitations`, which has no Drizzle `relations()`
- * (packages/db/src/schema/invitations.ts). Therefore validate / accept / list-for-group throw
- * "Cannot read properties of undefined (reading 'referencedTable')" -> HTTP 500, always:
- *   - GET  /api/invites/:token                 500 (even for unknown tokens, never 404)
- *   - POST /api/invites/:token/accept          500 (user is NOT added to the group)
- *   - GET  .../groups/:groupId/invites         500 for admins
- * Create and revoke do not use relations and work. We assert only status + `success:false`
- * for the 500s, not the internal error text.
- */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
@@ -19,7 +8,6 @@ import {
   emailFailure,
   emails,
   getDb,
-  isHono,
   label,
   settle,
   snap,
@@ -47,13 +35,6 @@ beforeEach(async () => {
   dave = await createUser({ name: 'Dave' });
   groupId = await seedGroup(alice.id, [bob.id]);
 });
-
-const expect500 = (res: { status: number; body: { success?: boolean } }) => {
-  expect(res.status).toBe(500);
-  expect(res.body.success).toBe(false);
-};
-
-// FIXED in Hono: validate/accept/list work via explicit joins instead of the missing relations.
 
 async function createInvite(email?: string) {
   const res = await http.post(`/api/groups/${groupId}/invites`, alice.id, email ? { email } : {});
@@ -123,9 +104,8 @@ describe('POST /api/groups/:groupId/invites', () => {
     expect(a.token).not.toBe(b.token);
   });
 
-  // CHARACTERIZATION (suspected bug): the invite routes are registered twice:
-  // /api/groups/:groupId/invites (group-invites.routes.ts) and
-  // /api/invites/groups/:groupId/invites (invites.routes.ts). Both work and are equivalent.
+  // The invite routes are registered twice: /api/groups/:groupId/invites and
+  // /api/invites/groups/:groupId/invites. Both work and are equivalent.
   it('the duplicate route /api/invites/groups/:groupId/invites behaves identically', async () => {
     const res = await http.post(`/api/invites/groups/${groupId}/invites`, alice.id, {
       email: 'dup@example.com',
@@ -146,10 +126,10 @@ describe('POST /api/groups/:groupId/invites', () => {
     expect((await http.post(`/api/groups/${groupId}/invites`, dave.id, {})).status).toBe(403);
   });
 
-  // FIXED in Hono: 404 (existence is checked before admin rights).
-  it('unknown group -> 403 on Express, 404 on Hono', async () => {
+  // existence is checked before admin rights
+  it('unknown group -> 404', async () => {
     const res = await http.post(`/api/groups/${UNKNOWN_UUID}/invites`, alice.id, {});
-    expect(res.status).toBe(isHono() ? 404 : 403);
+    expect(res.status).toBe(404);
   });
 
   it.each([
@@ -178,17 +158,6 @@ describe('GET /api/groups/:groupId/invites', () => {
     expect((await http.get('/api/groups/nope/invites', alice.id)).status).toBe(400);
   });
 
-  // CHARACTERIZATION (suspected bug): see file header; admins always get 500.
-  it('admin gets 500 (missing relations), with or without invites', async () => {
-    if (isHono()) return; // covered by the Hono-only test below
-    expect500(await http.get(`/api/groups/${groupId}/invites`, alice.id));
-    await createInvite();
-    expect500(await http.get(`/api/groups/${groupId}/invites`, alice.id));
-    expect500(await http.get(`/api/invites/groups/${groupId}/invites`, alice.id));
-  });
-});
-
-describe.skipIf(!isHono())('GET /api/groups/:groupId/invites (admin, FIXED in Hono)', () => {
   it('lists only pending invites, newest first, with inviteLink and invitedBy', async () => {
     expect((await http.get(`/api/groups/${groupId}/invites`, alice.id)).body.data).toEqual([]);
     const a = await createInvite();
@@ -213,25 +182,21 @@ describe.skipIf(!isHono())('GET /api/groups/:groupId/invites (admin, FIXED in Ho
 });
 
 describe('GET /api/invites/:token (public validate)', () => {
-  // CHARACTERIZATION (suspected bug): see file header. Public route, no auth needed, but it
-  // always 500s; an unknown token never reaches the intended 404.
-  it('existing token -> 500 on Express, 200 on Hono; no auth required', async () => {
+  it('existing token -> 200; no auth required', async () => {
     const invite = await createInvite();
     const res = await http.get(`/api/invites/${invite.token}`);
-    if (!isHono()) return expect500(res);
     expect(res.status).toBe(200);
     expect(res.body.data.invite).toMatchObject({ id: invite.id, status: 'pending' });
     expect(res.body.data.group.name).toBe('Trip');
     expect(res.body.data.invitedBy).toMatchObject({ id: alice.id, name: 'Alice' });
   });
 
-  it('unknown token -> 500 on Express, intended 404 on Hono', async () => {
+  it('unknown token -> 404', async () => {
     const res = await http.get('/api/invites/does-not-exist');
-    if (!isHono()) return expect500(res);
     expect(res.status).toBe(404);
   });
 
-  it.skipIf(!isHono())('revoked / expired invites are 400 (FIXED in Hono)', async () => {
+  it('revoked / expired invites are 400', async () => {
     const revoked = await createInvite();
     await http.del(`/api/invites/${revoked.id}`, alice.id);
     expect((await http.get(`/api/invites/${revoked.token}`)).status).toBe(400);
@@ -247,38 +212,17 @@ describe('GET /api/invites/:token (public validate)', () => {
   // `/:token` (1 segment), and `GET /api/invites/groups` alone is captured as token "groups".
   it('GET /api/invites/groups is treated as token "groups"', async () => {
     const res = await http.get('/api/invites/groups');
-    // FIXED in Hono: a (404) unknown invite instead of a 500.
-    if (isHono()) expect(res.status).toBe(404);
-    else expect500(res);
+    expect(res.status).toBe(404);
   });
 });
 
 describe('POST /api/invites/:token/accept', () => {
-  // CHARACTERIZATION (suspected bug): accept calls validateInvite first, which 500s, so nobody
-  // can join via an invite and the invite stays pending.
-  it('500 on Express (user NOT added, invite stays pending)', async () => {
-    if (isHono()) return;
-    const invite = await createInvite();
-    expect500(await http.post(`/api/invites/${invite.token}/accept`, dave.id));
-    const members = await getDb()
-      .select()
-      .from(schema.groupMembers)
-      .where(eq(schema.groupMembers.userId, dave.id));
-    expect(members).toHaveLength(0);
-    const [row] = await getDb()
-      .select()
-      .from(schema.invitations)
-      .where(eq(schema.invitations.id, invite.id));
-    expect(row.status).toBe('pending');
-  });
-
-  it('unknown token -> 500 on Express, 404 on Hono', async () => {
+  it('unknown token -> 404', async () => {
     const res = await http.post('/api/invites/does-not-exist/accept', dave.id);
-    if (isHono()) expect(res.status).toBe(404);
-    else expect500(res);
+    expect(res.status).toBe(404);
   });
 
-  describe.skipIf(!isHono())('FIXED in Hono: accept works', () => {
+  describe('accept', () => {
     it('adds the user as a member, marks the invite accepted, single use', async () => {
       const invite = await createInvite();
       const res = await http.post(`/api/invites/${invite.token}/accept`, dave.id);

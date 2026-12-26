@@ -8,9 +8,6 @@ import {
   seedGroup,
   createUser,
   getDb,
-  isHono,
-  ported,
-  snapLegacySplitStrings,
   label,
   snap,
   verbs,
@@ -131,11 +128,9 @@ describe('GET /api/expenses/group/:groupId', () => {
     expect(snap(res)).toMatchSnapshot();
   });
 
-  it('unknown group -> 403 (Express) / 404 (Hono)', async () => {
-    // FIXED in Hono: existence is checked before membership.
-    expect((await http.get(`/api/expenses/group/${UNKNOWN_UUID}`, alice.id)).status).toBe(
-      isHono() ? 404 : 403,
-    );
+  it('unknown group -> 404', async () => {
+    // existence is checked before membership
+    expect((await http.get(`/api/expenses/group/${UNKNOWN_UUID}`, alice.id)).status).toBe(404);
   });
 
   it.each([
@@ -166,25 +161,18 @@ describe('GET /api/expenses/:id', () => {
     const res = await http.get(`/api/expenses/${created.body.data.id}`, bob.id);
     expect(res.status).toBe(200);
     label(created.body.data.id, 'expense:dinner');
-    expect(snapLegacySplitStrings(res)).toMatchSnapshot();
+    expect(snap(res)).toMatchSnapshot();
   });
 
-  // CHARACTERIZATION (suspected bug / security): no membership check, so any authenticated
-  // user can read any expense by id (expenses.controller.ts getExpenseById only checks req.user).
-  it('a user outside the group can read the expense (Hono: 403)', async () => {
+  // Expense reads require group membership.
+  it('a user outside the group cannot read the expense', async () => {
     const created = await createExpense(api, alice.id, {
       groupId,
       amount: 100,
       splits: equalThree(),
     });
     const res = await http.get(`/api/expenses/${created.body.data.id}`, dave.id);
-    // FIXED in Hono: expense reads require group membership
-    if (isHono()) {
-      expect(res.status).toBe(403);
-    } else {
-      expect(res.status).toBe(200);
-      expect(res.body.data.description).toBe('Dinner');
-    }
+    expect(res.status).toBe(403);
   });
 
   it('404 for an unknown id', async () => {
@@ -222,7 +210,7 @@ describe('PUT /api/expenses/:id', () => {
       expenseDate: FIXED_DATE_2,
     });
     expect(res.status).toBe(200);
-    expect(snapLegacySplitStrings(res)).toMatchSnapshot();
+    expect(snap(res)).toMatchSnapshot();
   });
 
   it('a group admin who is not the payer can update', async () => {
@@ -255,7 +243,7 @@ describe('PUT /api/expenses/:id', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.amount).toBe(60);
     expect(res.body.data.splits).toHaveLength(3);
-    expect(snapLegacySplitStrings(res)).toMatchSnapshot();
+    expect(snap(res)).toMatchSnapshot();
   });
 
   it('400 when new splits do not match the existing amount', async () => {
@@ -266,16 +254,13 @@ describe('PUT /api/expenses/:id', () => {
     expect(snap(res)).toMatchSnapshot();
   });
 
-  // CHARACTERIZATION (suspected bug): changing `amount` without `splits` leaves the old splits
-  // in place, so the expense total and its splits disagree and balances stop summing to zero
-  // (expense.service.ts:245-257).
-  // FIXED in Hono: an amount-only edit of an equal split recomputes the equal splits.
-  it.skipIf(!ported('balances'))('amount-only update on an equal split', async () => {
+  // An amount-only edit of an equal split recomputes the equal splits.
+  it('amount-only update on an equal split', async () => {
     const res = await http.put(`/api/expenses/${expenseId}`, bob.id, { amount: 500 });
     expect(res.status).toBe(200);
     expect(res.body.data.amount).toBe(500);
     const total = res.body.data.splits.reduce(
-      (acc: number, s: { amount: string | number }) => acc + Number(s.amount),
+      (acc: number, s: { amount: number }) => acc + s.amount,
       0,
     );
     const balances = await http.get(`/api/groups/${groupId}/balances`, alice.id);
@@ -283,34 +268,21 @@ describe('PUT /api/expenses/:id', () => {
       (acc: number, b: { net: number }) => acc + b.net,
       0,
     );
-    if (isHono()) {
-      expect(total).toBeCloseTo(500, 2);
-      expect(res.body.data.splits.map((s: { amount: number }) => s.amount)).toEqual([
-        166.67, 166.67, 166.66,
-      ]);
-      expect(net).toBeCloseTo(0, 2);
-    } else {
-      expect(total).toBeCloseTo(100, 2);
-      expect(net).toBeCloseTo(400, 2);
-    }
+    expect(total).toBeCloseTo(500, 2);
+    expect(res.body.data.splits.map((s: { amount: number }) => s.amount)).toEqual([
+      166.67, 166.67, 166.66,
+    ]);
+    expect(net).toBeCloseTo(0, 2);
   });
 
-  // CHARACTERIZATION (suspected bug): splitType is not part of updateExpenseSchema, so it
-  // cannot be changed on update; it is silently stripped. `percentage`/`shares` follow the
-  // same rules as create.
-  // FIXED in Hono: splitType is accepted, but changing it needs new splits (400 without).
-  it('splitType in the body without splits', async () => {
+  // splitType is accepted, but changing it needs new splits (400 without).
+  it('splitType in the body without splits is 400', async () => {
     const res = await http.put(`/api/expenses/${expenseId}`, bob.id, { splitType: 'exact' });
-    if (isHono()) {
-      expect(res.status).toBe(400);
-    } else {
-      expect(res.status).toBe(200);
-      expect(res.body.data.splitType).toBe('equal');
-    }
+    expect(res.status).toBe(400);
   });
 
-  // FIXED in Hono: splitType, paidBy and splits can all change in one atomic update.
-  it.skipIf(!isHono())('changes splitType with new splits', async () => {
+  // splitType, paidBy and splits can all change in one atomic update.
+  it('changes splitType with new splits', async () => {
     const res = await http.put(`/api/expenses/${expenseId}`, bob.id, {
       splitType: 'exact',
       splits: [
@@ -323,7 +295,7 @@ describe('PUT /api/expenses/:id', () => {
     expect(res.body.data.splits.map((s: { amount: number }) => s.amount)).toEqual([70, 30]);
   });
 
-  it.skipIf(!isHono())('amount-only update on a non-equal split is 400', async () => {
+  it('amount-only update on a non-equal split is 400', async () => {
     await http.put(`/api/expenses/${expenseId}`, bob.id, {
       splitType: 'exact',
       splits: [
@@ -337,21 +309,21 @@ describe('PUT /api/expenses/:id', () => {
     expect(after.body.data.amount).toBe(100);
   });
 
-  it.skipIf(!isHono())('paidBy can move to another member', async () => {
+  it('paidBy can move to another member', async () => {
     const res = await http.put(`/api/expenses/${expenseId}`, bob.id, { paidBy: carol.id });
     expect(res.status).toBe(200);
     expect(res.body.data.paidBy).toBe(carol.id);
     expect(res.body.data.payer.id).toBe(carol.id);
   });
 
-  it.skipIf(!isHono())('paidBy must be a group member', async () => {
+  it('paidBy must be a group member', async () => {
     const res = await http.put(`/api/expenses/${expenseId}`, bob.id, { paidBy: dave.id });
     expect(res.status).toBe(400);
     const after = await http.get(`/api/expenses/${expenseId}`, bob.id);
     expect(after.body.data.paidBy).toBe(bob.id);
   });
 
-  it.skipIf(!isHono())('a non-payer non-admin cannot reassign paidBy', async () => {
+  it('a non-payer non-admin cannot reassign paidBy', async () => {
     const res = await http.put(`/api/expenses/${expenseId}`, carol.id, { paidBy: carol.id });
     expect(res.status).toBe(403);
   });

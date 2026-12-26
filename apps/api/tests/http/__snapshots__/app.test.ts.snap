@@ -36,9 +36,12 @@ exports[`fallbacks > unknown route is 404 even without auth (no auth wall in fro
 exports[`service endpoints > GET /health returns ok with an ISO timestamp 1`] = `
 {
   "body": {
-    "service": "bhaga-banti",
-    "status": "ok",
-    "timestamp": "<timestamp>",
+    "data": {
+      "runtime": "workerd",
+      "status": "ok",
+      "timestamp": "<timestamp>",
+    },
+    "success": true,
   },
   "status": 200,
 }

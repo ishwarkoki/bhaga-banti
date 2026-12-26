@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`POST /api/expenses > amount serialisation > create: expense.amount is a number, split amounts are strings 1`] = `
+exports[`POST /api/expenses > amount serialisation > create: expense and split amounts are numbers 1`] = `
 {
   "body": {
     "data": {
@@ -28,7 +28,7 @@ exports[`POST /api/expenses > amount serialisation > create: expense.amount is a
       "splitType": "equal",
       "splits": [
         {
-          "amount": "33.34",
+          "amount": 33.34,
           "createdAt": "<timestamp>",
           "expenseId": "<uuid:1>",
           "id": "<uuid:2>",
@@ -43,7 +43,7 @@ exports[`POST /api/expenses > amount serialisation > create: expense.amount is a
           "userId": "<user:alice>",
         },
         {
-          "amount": "33.33",
+          "amount": 33.33,
           "createdAt": "<timestamp>",
           "expenseId": "<uuid:1>",
           "id": "<uuid:3>",
@@ -58,7 +58,7 @@ exports[`POST /api/expenses > amount serialisation > create: expense.amount is a
           "userId": "<user:bob>",
         },
         {
-          "amount": "33.33",
+          "amount": 33.33,
           "createdAt": "<timestamp>",
           "expenseId": "<uuid:1>",
           "id": "<uuid:4>",
@@ -365,7 +365,7 @@ exports[`POST /api/expenses > split types > exact: arbitrary amounts that add up
       "splitType": "exact",
       "splits": [
         {
-          "amount": "10",
+          "amount": 10,
           "createdAt": "<timestamp>",
           "expenseId": "<uuid:1>",
           "id": "<uuid:2>",
@@ -380,7 +380,7 @@ exports[`POST /api/expenses > split types > exact: arbitrary amounts that add up
           "userId": "<user:alice>",
         },
         {
-          "amount": "30",
+          "amount": 30,
           "createdAt": "<timestamp>",
           "expenseId": "<uuid:1>",
           "id": "<uuid:3>",
@@ -395,7 +395,7 @@ exports[`POST /api/expenses > split types > exact: arbitrary amounts that add up
           "userId": "<user:bob>",
         },
         {
-          "amount": "60",
+          "amount": 60,
           "createdAt": "<timestamp>",
           "expenseId": "<uuid:1>",
           "id": "<uuid:4>",
@@ -447,11 +447,11 @@ exports[`POST /api/expenses > split types > percentage: percentage is stored alo
       "splitType": "percentage",
       "splits": [
         {
-          "amount": "100",
+          "amount": 100,
           "createdAt": "<timestamp>",
           "expenseId": "<uuid:1>",
           "id": "<uuid:2>",
-          "percentage": "50",
+          "percentage": 50,
           "shares": null,
           "user": {
             "email": "alice@example.com",
@@ -462,11 +462,11 @@ exports[`POST /api/expenses > split types > percentage: percentage is stored alo
           "userId": "<user:alice>",
         },
         {
-          "amount": "60",
+          "amount": 60,
           "createdAt": "<timestamp>",
           "expenseId": "<uuid:1>",
           "id": "<uuid:3>",
-          "percentage": "30",
+          "percentage": 30,
           "shares": null,
           "user": {
             "email": "bob@example.com",
@@ -477,93 +477,11 @@ exports[`POST /api/expenses > split types > percentage: percentage is stored alo
           "userId": "<user:bob>",
         },
         {
-          "amount": "40",
+          "amount": 40,
           "createdAt": "<timestamp>",
           "expenseId": "<uuid:1>",
           "id": "<uuid:4>",
-          "percentage": "20",
-          "shares": null,
-          "user": {
-            "email": "carol@example.com",
-            "id": "<user:carol>",
-            "image": null,
-            "name": "Carol",
-          },
-          "userId": "<user:carol>",
-        },
-      ],
-      "updatedAt": "<timestamp>",
-    },
-    "message": "Expense added successfully / ଖର୍ଚ୍ଚ ସଫଳତାର ସହ ଯୋଡ଼ାଗଲା",
-    "success": true,
-  },
-  "status": 201,
-}
-`;
-
-exports[`POST /api/expenses > split types > shares: amounts are stored, the shares field is silently dropped 1`] = `
-{
-  "body": {
-    "data": {
-      "amount": 90,
-      "category": "other",
-      "createdAt": "<timestamp>",
-      "description": "Dinner",
-      "expenseDate": "2025-01-15T10:00:00.000Z",
-      "group": {
-        "id": "<group:trip>",
-        "name": "Trip",
-      },
-      "groupId": "<group:trip>",
-      "id": "<uuid:1>",
-      "isRecurring": "false",
-      "notes": null,
-      "paidBy": "<user:alice>",
-      "payer": {
-        "email": "alice@example.com",
-        "id": "<user:alice>",
-        "image": null,
-        "name": "Alice",
-      },
-      "receiptUrl": null,
-      "splitType": "shares",
-      "splits": [
-        {
-          "amount": "45",
-          "createdAt": "<timestamp>",
-          "expenseId": "<uuid:1>",
-          "id": "<uuid:2>",
-          "percentage": null,
-          "shares": null,
-          "user": {
-            "email": "alice@example.com",
-            "id": "<user:alice>",
-            "image": null,
-            "name": "Alice",
-          },
-          "userId": "<user:alice>",
-        },
-        {
-          "amount": "30",
-          "createdAt": "<timestamp>",
-          "expenseId": "<uuid:1>",
-          "id": "<uuid:3>",
-          "percentage": null,
-          "shares": null,
-          "user": {
-            "email": "bob@example.com",
-            "id": "<user:bob>",
-            "image": null,
-            "name": "Bob",
-          },
-          "userId": "<user:bob>",
-        },
-        {
-          "amount": "15",
-          "createdAt": "<timestamp>",
-          "expenseId": "<uuid:1>",
-          "id": "<uuid:4>",
-          "percentage": null,
+          "percentage": 20,
           "shares": null,
           "user": {
             "email": "carol@example.com",

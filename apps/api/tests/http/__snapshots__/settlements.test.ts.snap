@@ -22,7 +22,7 @@ exports[`GET /api/settlements/group/:groupId > 403 for a non-member 1`] = `
 }
 `;
 
-exports[`GET /api/settlements/user > 400 on bad pagination (validated before the failing query) 1`] = `
+exports[`GET /api/settlements/user > 400 on bad pagination 1`] = `
 {
   "body": {
     "error": "Validation Error",

@@ -93,7 +93,7 @@ exports[`GET /api/expenses/:id > returns the expense with payer, splits and grou
       "splitType": "equal",
       "splits": [
         {
-          "amount": "33.34",
+          "amount": 33.34,
           "createdAt": "<timestamp>",
           "expenseId": "<expense:dinner>",
           "id": "<uuid:1>",
@@ -108,7 +108,7 @@ exports[`GET /api/expenses/:id > returns the expense with payer, splits and grou
           "userId": "<user:alice>",
         },
         {
-          "amount": "33.33",
+          "amount": 33.33,
           "createdAt": "<timestamp>",
           "expenseId": "<expense:dinner>",
           "id": "<uuid:2>",
@@ -123,7 +123,7 @@ exports[`GET /api/expenses/:id > returns the expense with payer, splits and grou
           "userId": "<user:bob>",
         },
         {
-          "amount": "33.33",
+          "amount": 33.33,
           "createdAt": "<timestamp>",
           "expenseId": "<expense:dinner>",
           "id": "<uuid:3>",
@@ -482,7 +482,7 @@ exports[`PUT /api/expenses/:id > replaces splits when provided and validates the
       "splitType": "equal",
       "splits": [
         {
-          "amount": "20",
+          "amount": 20,
           "createdAt": "<timestamp>",
           "expenseId": "<expense:dinner>",
           "id": "<uuid:1>",
@@ -497,7 +497,7 @@ exports[`PUT /api/expenses/:id > replaces splits when provided and validates the
           "userId": "<user:alice>",
         },
         {
-          "amount": "20",
+          "amount": 20,
           "createdAt": "<timestamp>",
           "expenseId": "<expense:dinner>",
           "id": "<uuid:2>",
@@ -512,7 +512,7 @@ exports[`PUT /api/expenses/:id > replaces splits when provided and validates the
           "userId": "<user:bob>",
         },
         {
-          "amount": "20",
+          "amount": 20,
           "createdAt": "<timestamp>",
           "expenseId": "<expense:dinner>",
           "id": "<uuid:3>",
@@ -564,7 +564,7 @@ exports[`PUT /api/expenses/:id > the payer can update scalar fields 1`] = `
       "splitType": "equal",
       "splits": [
         {
-          "amount": "33.34",
+          "amount": 33.34,
           "createdAt": "<timestamp>",
           "expenseId": "<expense:dinner>",
           "id": "<uuid:1>",
@@ -579,7 +579,7 @@ exports[`PUT /api/expenses/:id > the payer can update scalar fields 1`] = `
           "userId": "<user:alice>",
         },
         {
-          "amount": "33.33",
+          "amount": 33.33,
           "createdAt": "<timestamp>",
           "expenseId": "<expense:dinner>",
           "id": "<uuid:2>",
@@ -594,7 +594,7 @@ exports[`PUT /api/expenses/:id > the payer can update scalar fields 1`] = `
           "userId": "<user:bob>",
         },
         {
-          "amount": "33.33",
+          "amount": 33.33,
           "createdAt": "<timestamp>",
           "expenseId": "<expense:dinner>",
           "id": "<uuid:3>",

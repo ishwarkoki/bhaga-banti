@@ -7,10 +7,8 @@ import {
   createGroup,
   seedGroup,
   createUser,
-  isHono,
   seedSettlement,
   snap,
-  snapWithoutUpi,
   getDb,
   schema,
   verbs,
@@ -98,10 +96,8 @@ describe('GET /api/groups/:groupId/balances', () => {
     expect(nets).toEqual([...nets].sort((a, b) => b - a));
   });
 
-  // CHARACTERIZATION (suspected bug): only `net` is rounded to 2dp; `paid` and `owes` are raw
-  // floating-point sums of parseFloat()ed numerics (expense.service.ts:367,400), so they leak
-  // artefacts like 0.30000000000000004. Integer paise would remove this.
-  it('paid and owes are unrounded float sums', async () => {
+  // Sums are integer paise, so paid/owes carry no floating-point artefacts.
+  it('paid and owes are exact sums', async () => {
     await createExpense(api, bob.id, {
       groupId,
       amount: 0.1,
@@ -120,17 +116,9 @@ describe('GET /api/groups/:groupId/balances', () => {
     });
     const res = await http.get(`/api/groups/${groupId}/balances`, alice.id);
     const balances = res.body.data.balances as Balance[];
-    if (isHono()) {
-      // FIXED in Hono: integer paise, so paid/owes are exact.
-      expect(byUser(balances, bob.id).paid).toBe(0.3);
-      expect(byUser(balances, alice.id).owes).toBe(0.15);
-      expect(byUser(balances, alice.id).net).toBe(-0.15);
-      return;
-    }
-    expect(byUser(balances, bob.id).paid).toBe(0.30000000000000004);
-    expect(byUser(balances, alice.id).owes).toBe(0.15000000000000002);
+    expect(byUser(balances, bob.id).paid).toBe(0.3);
+    expect(byUser(balances, alice.id).owes).toBe(0.15);
     expect(byUser(balances, alice.id).net).toBe(-0.15);
-    expect(snap(res)).toMatchSnapshot();
   });
 
   it('nets multiple expenses across payers', async () => {
@@ -152,7 +140,7 @@ describe('GET /api/groups/:groupId/balances', () => {
     expect(byUser(balances, carol.id)).toMatchObject({ paid: 0, owes: 53.33, net: -53.33 });
   });
 
-  // CHARACTERIZATION: members who have never paid for or been charged on an expense are
+  // Members who have never paid for or been charged on an expense are
   // omitted from the balances list entirely (balances are derived from expenses).
   it('members with no expense activity are not listed', async () => {
     await createExpense(api, alice.id, {
@@ -182,7 +170,7 @@ describe('GET /api/groups/:groupId/balances', () => {
     expect(res.body.data.balances).toEqual([]);
   });
 
-  describe('settlements (seeded directly; the create endpoint currently 500s)', () => {
+  describe('settlements (seeded directly)', () => {
     it('a settlement increases the payer`s `paid` and the receiver`s `owes`', async () => {
       await hundredThreeWays();
       await seedSettlement({
@@ -215,11 +203,9 @@ describe('GET /api/groups/:groupId/balances', () => {
       expect(byUser(res.body.data.balances, bob.id).net).toBe(16.67);
     });
 
-    // CHARACTERIZATION (suspected bug): a settlement is only applied to a side whose user
-    // already has an entry in the expense-derived balances (balance.service.ts:66-75).
-    // A settlement involving a user with no expense activity is half-applied, so nets stop
-    // summing to zero.
-    it('settlement with a user absent from the expense balances is applied one-sided', async () => {
+    // A settlement is applied to both sides even when a user has no expense activity,
+    // so nets still sum to zero.
+    it('settlement with a user absent from the expense balances is applied to both sides', async () => {
       await createExpense(api, alice.id, {
         groupId,
         amount: 10,
@@ -232,16 +218,9 @@ describe('GET /api/groups/:groupId/balances', () => {
       const res = await http.get(`/api/groups/${groupId}/balances`, alice.id);
       const balances = res.body.data.balances as Balance[];
       const sum = balances.reduce((acc, b) => acc + b.net, 0);
-      if (isHono()) {
-        // FIXED in Hono: the settlement is applied to both sides, so nets sum to 0.
-        expect(byUser(balances, carol.id)).toMatchObject({ paid: 4, owes: 0, net: 4 });
-        expect(byUser(balances, alice.id).net).toBe(1);
-        expect(sum).toBe(0);
-        return;
-      }
-      expect(balances.map((b) => b.userId)).not.toContain(carol.id);
+      expect(byUser(balances, carol.id)).toMatchObject({ paid: 4, owes: 0, net: 4 });
       expect(byUser(balances, alice.id).net).toBe(1);
-      expect(sum).toBe(-4);
+      expect(sum).toBe(0);
     });
   });
 
@@ -251,10 +230,10 @@ describe('GET /api/groups/:groupId/balances', () => {
     expect(snap(res)).toMatchSnapshot();
   });
 
-  it('unknown group -> 403 (not 404)', async () => {
+  it('unknown group -> 404', async () => {
     const res = await http.get(`/api/groups/${UNKNOWN_UUID}/balances`, alice.id);
-    // FIXED in Hono: 404 (existence is checked before membership).
-    expect(res.status).toBe(isHono() ? 404 : 403);
+    // existence is checked before membership
+    expect(res.status).toBe(404);
   });
 
   it('400 for a malformed group id', async () => {
@@ -276,11 +255,11 @@ describe('GET /api/groups/:groupId/simplify', () => {
       amount: number;
     }[];
     expect(debts.every((d) => d.to.userId === alice.id && d.amount === 33.33)).toBe(true);
-    expect(snapWithoutUpi(res)).toMatchSnapshot();
+    expect(snap(res)).toMatchSnapshot();
   });
 
-  // FIXED in Hono: each party carries the payer's/payee's nullable upiId.
-  it.skipIf(!isHono())('parties carry upiId (null when unset)', async () => {
+  // Each party carries the payer's/payee's nullable upiId.
+  it('parties carry upiId (null when unset)', async () => {
     await hundredThreeWays();
     await getDb()
       .update(schema.users)
@@ -335,7 +314,7 @@ describe('GET /api/groups/:groupId/simplify', () => {
     const res = await http.get(`/api/groups/${groupId}/simplify`, alice.id);
     expect(res.body.data.totalTransactions).toBe(1);
     expect(res.body.data.simplifiedDebts[0].from.userId).toBe(carol.id);
-    expect(snapWithoutUpi(res)).toMatchSnapshot();
+    expect(snap(res)).toMatchSnapshot();
   });
 
   it('empty group -> no debts', async () => {
@@ -350,10 +329,10 @@ describe('GET /api/groups/:groupId/simplify', () => {
     expect(snap(res)).toMatchSnapshot();
   });
 
-  it('unknown group -> 403 (not 404)', async () => {
-    // FIXED in Hono: 404 (existence is checked before membership).
+  it('unknown group -> 404', async () => {
+    // existence is checked before membership
     const res = await http.get(`/api/groups/${UNKNOWN_UUID}/simplify`, alice.id);
-    expect(res.status).toBe(isHono() ? 404 : 403);
+    expect(res.status).toBe(404);
   });
 
   it('400 for a malformed group id', async () => {

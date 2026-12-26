@@ -19,8 +19,8 @@
     "dev:worker": "wrangler dev",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "test:worker": "vitest run --project worker",
-    "test:http": "vitest run --project http-express --project http-hono",
-    "test:hono": "vitest run --project http-hono",
+    "test:http": "vitest run --project http",
+    "test:hono": "vitest run --project http",
     "cf-typegen": "wrangler types --include-runtime=false"
   },
   "keywords": [

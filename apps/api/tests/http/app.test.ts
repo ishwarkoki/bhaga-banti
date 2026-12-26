@@ -10,23 +10,17 @@ beforeAll(async () => {
 });
 
 describe('service endpoints', () => {
-  it('GET / returns service info built from BETTER_AUTH_URL', async () => {
+  it('GET / is not a route -> 404 envelope', async () => {
     const res = await http.get('/');
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({
-      status: 'ok',
-      service: 'bhaga-banti',
-      docsUrl: 'http://api.test/api-docs',
-      healthUrl: 'http://api.test/health',
-      authUrl: 'http://api.test/api/auth',
-    });
+    expect(res.status).toBe(404);
+    expect(res.body.success).toBe(false);
   });
 
   it('GET /health returns ok with an ISO timestamp', async () => {
     const res = await http.get('/health');
     expect(res.status).toBe(200);
     expect(snap(res)).toMatchSnapshot();
-    expect(new Date(res.body.timestamp).toISOString()).toBe(res.body.timestamp);
+    expect(new Date(res.body.data.timestamp).toISOString()).toBe(res.body.data.timestamp);
   });
 });
 
@@ -48,8 +42,7 @@ describe('fallbacks', () => {
     expect(res.status).toBe(404);
   });
 
-  // Route-order check: `/api/groups` router has `router.use(requireAuth)`, which runs for any
-  // path under /api/groups before later routers (group invites) get a chance, so an anonymous
+  // The groups router applies requireAuth to every path under /api/groups, so an anonymous
   // request to an unknown /api/groups/... path is 401, not 404.
   it('unknown path under /api/groups is 401 when anonymous (router-level auth)', async () => {
     const res = await http.get('/api/groups/a/b/c/d');

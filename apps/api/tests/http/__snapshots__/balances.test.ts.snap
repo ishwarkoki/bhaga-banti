@@ -146,43 +146,7 @@ exports[`GET /api/groups/:groupId/balances > empty group -> empty balances 1`] =
 }
 `;
 
-exports[`GET /api/groups/:groupId/balances > paid and owes are unrounded float sums 1`] = `
-{
-  "body": {
-    "data": {
-      "balances": [
-        {
-          "email": "bob@example.com",
-          "image": null,
-          "name": "Bob",
-          "net": 0.15,
-          "owes": 0.15000000000000002,
-          "paid": 0.30000000000000004,
-          "userId": "<user:bob>",
-        },
-        {
-          "email": "alice@example.com",
-          "image": null,
-          "name": "Alice",
-          "net": -0.15,
-          "owes": 0.15000000000000002,
-          "paid": 0,
-          "userId": "<user:alice>",
-        },
-      ],
-      "group": {
-        "currency": "INR",
-        "id": "<group:trip>",
-        "name": "Trip",
-      },
-    },
-    "success": true,
-  },
-  "status": 200,
-}
-`;
-
-exports[`GET /api/groups/:groupId/balances > settlements (seeded directly; the create endpoint currently 500s) > a settlement increases the payer\`s \`paid\` and the receiver\`s \`owes\` 1`] = `
+exports[`GET /api/groups/:groupId/balances > settlements (seeded directly) > a settlement increases the payer\`s \`paid\` and the receiver\`s \`owes\` 1`] = `
 {
   "body": {
     "data": {
@@ -272,12 +236,14 @@ exports[`GET /api/groups/:groupId/simplify > 100 split 3 ways: Bob and Carol eac
             "email": "bob@example.com",
             "image": null,
             "name": "Bob",
+            "upiId": null,
             "userId": "<user:bob>",
           },
           "to": {
             "email": "alice@example.com",
             "image": null,
             "name": "Alice",
+            "upiId": null,
             "userId": "<user:alice>",
           },
         },
@@ -287,12 +253,14 @@ exports[`GET /api/groups/:groupId/simplify > 100 split 3 ways: Bob and Carol eac
             "email": "carol@example.com",
             "image": null,
             "name": "Carol",
+            "upiId": null,
             "userId": "<user:carol>",
           },
           "to": {
             "email": "alice@example.com",
             "image": null,
             "name": "Alice",
+            "upiId": null,
             "userId": "<user:alice>",
           },
         },
@@ -391,12 +359,14 @@ exports[`GET /api/groups/:groupId/simplify > settlements shrink the remaining de
             "email": "carol@example.com",
             "image": null,
             "name": "Carol",
+            "upiId": null,
             "userId": "<user:carol>",
           },
           "to": {
             "email": "alice@example.com",
             "image": null,
             "name": "Alice",
+            "upiId": null,
             "userId": "<user:alice>",
           },
         },

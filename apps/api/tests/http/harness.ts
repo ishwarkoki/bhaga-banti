@@ -1,17 +1,28 @@
 /**
- * HTTP characterization test harness.
- *
- * Everything here is transport-agnostic on purpose: test files talk to a `Client`
- * (method/path/userId/body in, status/body out). The target (Express on PGlite, or
- * the Hono worker on D1) is chosen by the vitest project, whose setup file
- * registers a `Driver` (driver.express.ts / driver.hono.ts). This file must not
- * import Node-only or Express-only modules: it also runs inside workerd.
+ * HTTP test harness. Test files talk to a `Client` (method/path/userId/body in,
+ * status/body out) that calls the Hono worker's `app.fetch` inside workerd, with data in the
+ * project's local D1 (checked-in migrations applied in setup.ts). Sessions come from the
+ * `x-test-user-id` header (see `getSessionMock`).
  */
 import { randomUUID } from 'node:crypto';
-import type { PgliteDatabase } from 'drizzle-orm/pglite';
-import * as pgSchema from '@bhaga/db';
+import { env } from 'cloudflare:workers';
+import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
+import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
+import * as sqliteSchema from '@bhaga/db/sqlite';
 import { toPaise } from '@bhaga/shared/money';
-import { PORTED_DOMAINS, type Domain } from './ported.js';
+import type { Bindings } from '../../src/worker/env.js';
+import { TEST_USER_HEADER, emailFailure, emails, settle, setSessionUserLookup } from './mocks.js';
+
+export {
+  TEST_USER_HEADER,
+  emailFailure,
+  emails,
+  getSessionMock,
+  sendEmailMock,
+  settle,
+  waitForEmails,
+  type SentEmail,
+} from './mocks.js';
 
 // ---------------------------------------------------------------------------
 // Client abstraction
@@ -33,26 +44,57 @@ export type Client = {
   request(opts: RequestOptions): Promise<ClientResponse>;
 };
 
-export const TEST_USER_HEADER = 'x-test-user-id';
-
 /** Remember that a request kicked off fire-and-forget work (see `resetDb`). */
-export function noteResponse(method: HttpMethod, path: string, status: number) {
+function noteResponse(method: HttpMethod, path: string, status: number) {
   if (method === 'POST' && path === '/api/expenses' && status === 201) backgroundWork = true;
 }
 
 /**
- * Client over a fetch-style handler (the Hono worker). Produces the same
- * `{ status, body }` shape as the supertest-backed Express client.
+ * Bindings for the app under test: no rate limiters (the suite sends far more than
+ * 100 req/min) and a non-development ENVIRONMENT so error bodies carry no `stack`.
  */
-export function honoClient(fetch: (request: Request) => Promise<Response>): Client {
+const testEnv: Bindings = {
+  ...env,
+  ENVIRONMENT: 'test',
+  BETTER_AUTH_URL: 'http://api.test',
+  FRONTEND_URL: 'http://frontend.test',
+  RATE_LIMIT_GENERAL: undefined,
+  RATE_LIMIT_AUTH: undefined,
+  RATE_LIMIT_INVITE: undefined,
+};
+
+type Worker = {
+  fetch(request: Request, env: Bindings, ctx: ExecutionContext): Response | Promise<Response>;
+};
+let worker: Worker | undefined;
+
+/**
+ * Called once by setup.ts with the worker's default export. The worker is imported there (not
+ * here) because setup.ts mocks some of its modules with factories that import this file.
+ */
+export function registerWorker(w: Worker) {
+  worker = w;
+}
+
+async function fetchApp(request: Request): Promise<Response> {
+  if (!worker) throw new Error('Worker not registered (setup file missing?)');
+  const ctx = createExecutionContext();
+  const response = await worker.fetch(request, testEnv, ctx);
+  // Drain c.executionCtx.waitUntil work (emails) so tests see it deterministically.
+  await waitOnExecutionContext(ctx);
+  return response;
+}
+
+/** The single place tests get their client from. */
+export async function createClient(): Promise<Client> {
   return {
     async request({ method, path, userId, body: rawBody }) {
-      // fetch forbids GET bodies; Express ignores them anyway.
+      // fetch forbids GET bodies.
       const body = method === 'GET' ? undefined : rawBody;
       const headers: Record<string, string> = {};
       if (userId) headers[TEST_USER_HEADER] = userId;
       if (body !== undefined) headers['content-type'] = 'application/json';
-      const res = await fetch(
+      const res = await fetchApp(
         new Request(`http://api.test${path}`, {
           method,
           headers,
@@ -73,79 +115,21 @@ export function honoClient(fetch: (request: Request) => Promise<Response>): Clie
 }
 
 // ---------------------------------------------------------------------------
-// Target driver
-// ---------------------------------------------------------------------------
-
-export type Target = 'express' | 'hono';
-
-/**
- * Typed as the PGlite/pg flavour so test code stays simple; under the hono target
- * the runtime values are the D1 Drizzle instance and the `@bhaga/db/sqlite` tables
- * (same table/column names, so `select().from(schema.x)` works on both).
- */
-export type TestDb = PgliteDatabase<typeof pgSchema>;
-export type TestSchema = typeof pgSchema;
-
-export type Driver = {
-  target: Target;
-  init(): Promise<TestDb>;
-  schema: TestSchema;
-  createClient(): Promise<Client>;
-  /** Delete every row from TABLES. */
-  truncate(db: TestDb): Promise<void>;
-  close(): Promise<void>;
-};
-
-let driver: Driver | undefined;
-
-/** Called once by the project's setup file. */
-export function registerDriver(d: Driver) {
-  driver = d;
-}
-
-function current(): Driver {
-  if (!driver) throw new Error('No test driver registered (setup file missing?)');
-  return driver;
-}
-
-export function target(): Target {
-  return current().target;
-}
-
-export const isHono = () => target() === 'hono';
-
-/**
- * True when every listed domain runs on the current target. Use for tests that
- * need endpoints of another domain: `it.skipIf(!ported('expenses'))(...)`.
- * Under express everything is "ported".
- */
-export function ported(...domains: Domain[]): boolean {
-  return !isHono() || domains.every((d) => PORTED_DOMAINS.includes(d));
-}
-
-/** Target-appropriate table objects for direct DB assertions. */
-export const schema: TestSchema = new Proxy({} as TestSchema, {
-  get: (_t, prop) => Reflect.get(current().schema, prop),
-});
-
-/** The single place tests get their client from. */
-export function createClient(): Promise<Client> {
-  return current().createClient();
-}
-
-// ---------------------------------------------------------------------------
 // Database
 // ---------------------------------------------------------------------------
 
+export type TestDb = DrizzleD1Database<typeof sqliteSchema>;
+export const schema = sqliteSchema;
+
 let backgroundWork = false;
 let testDb: TestDb | undefined;
-let dbReady: Promise<TestDb> | undefined;
 
-export function initDb(): Promise<TestDb> {
-  dbReady ??= current()
-    .init()
-    .then((db) => (testDb = db));
-  return dbReady;
+export async function initDb(): Promise<TestDb> {
+  testDb ??= drizzle(env.DB, { schema: sqliteSchema });
+  setSessionUserLookup((id) =>
+    getDb().query.users.findFirst({ where: (u, { eq }) => eq(u.id, id) }),
+  );
+  return testDb;
 }
 
 export function getDb(): TestDb {
@@ -168,49 +152,25 @@ export const TABLES = [
 ];
 
 export async function resetDb(): Promise<void> {
-  const db = await initDb();
   if (backgroundWork) {
     // Expense notifications are fire-and-forget; let them finish so a late email cannot leak
     // into the next test (their DB reads + sendEmail take a few ms).
     backgroundWork = false;
     await settle(60);
   }
-  await current().truncate(db);
+  await env.DB.batch(TABLES.map((t) => env.DB.prepare(`DELETE FROM "${t}"`)));
   emails.length = 0;
   emailFailure.enabled = false;
   labels.clear();
 }
 
-export async function closeDb(): Promise<void> {
-  await driver?.close();
+export function closeDb(): void {
   testDb = undefined;
-  dbReady = undefined;
 }
 
 // ---------------------------------------------------------------------------
-// Auth mock
+// Users
 // ---------------------------------------------------------------------------
-
-/**
- * Replacement for `auth.api.getSession`: reads `x-test-user-id` from the headers,
- * loads that user from the DB and returns a Better Auth-shaped session, else null.
- */
-export async function getSessionMock({ headers }: { headers: Headers }) {
-  const userId = headers.get(TEST_USER_HEADER);
-  if (!userId) return null;
-  const db = getDb();
-  const user = await db.query.users.findFirst({ where: (u, { eq }) => eq(u.id, userId) });
-  if (!user) return null;
-  return {
-    user,
-    session: {
-      id: `session-${user.id}`,
-      token: `token-${user.id}`,
-      userId: user.id,
-      expiresAt: new Date('2099-01-01T00:00:00.000Z'),
-    },
-  };
-}
 
 export type TestUser = typeof schema.users.$inferSelect;
 
@@ -228,36 +188,7 @@ export async function createUser(overrides: Partial<typeof schema.users.$inferIn
 }
 
 // ---------------------------------------------------------------------------
-// Email capture
-// ---------------------------------------------------------------------------
-
-export type SentEmail = { to: string | string[]; subject: string; text?: string; html?: string };
-
-export const emails: SentEmail[] = [];
-export const emailFailure = { enabled: false };
-
-/** Mock for `sendEmail` in src/config/email.ts. */
-export async function sendEmailMock(options: SentEmail): Promise<void> {
-  if (emailFailure.enabled) throw new Error('SMTP down');
-  emails.push(options);
-}
-
-/** Notification emails are fire-and-forget; poll until `count` have arrived (or time out). */
-export async function waitForEmails(count: number, timeoutMs = 2000): Promise<SentEmail[]> {
-  const start = Date.now();
-  while (emails.length < count && Date.now() - start < timeoutMs) {
-    await new Promise((r) => setTimeout(r, 10));
-  }
-  return [...emails];
-}
-
-/** Give un-awaited background work a chance to run so "no email sent" assertions are meaningful. */
-export async function settle(ms = 150): Promise<void> {
-  await new Promise((r) => setTimeout(r, ms));
-}
-
-// ---------------------------------------------------------------------------
-// Response normalisation (parity-contract snapshots)
+// Response normalisation (snapshots)
 // ---------------------------------------------------------------------------
 
 /** Timestamps tests send in requests; they are echoed verbatim so serialisation stays visible. */
@@ -312,25 +243,6 @@ export function snap(res: ClientResponse) {
   return { status: res.status, body: normalize(res.body) };
 }
 
-/**
- * FIXED in Hono: create/get/update responses carry split `amount`/`percentage` as JSON numbers
- * (Express leaked Postgres numeric strings there). On Hono this asserts they are numbers and
- * stringifies them so the Express-recorded snapshot still guards everything else.
- */
-export function snapLegacySplitStrings(res: ClientResponse) {
-  if (isHono()) {
-    for (const split of res.body?.data?.splits ?? []) {
-      if (typeof split.amount !== 'number') throw new Error('Hono split amount must be a number');
-      split.amount = String(split.amount);
-      if (split.percentage !== null) {
-        if (typeof split.percentage !== 'number') throw new Error('percentage must be a number');
-        split.percentage = String(split.percentage);
-      }
-    }
-  }
-  return snap(res);
-}
-
 // ---------------------------------------------------------------------------
 // Scenario helpers (all go through the public HTTP API)
 // ---------------------------------------------------------------------------
@@ -358,9 +270,7 @@ export async function createGroup(
       userId: adminId,
       body: { userId: memberId },
     });
-    // FIXED in Hono: addMember answers 201 (Express: 200).
-    if (added.status !== (isHono() ? 201 : 200))
-      throw new Error(`addMember failed: ${JSON.stringify(added.body)}`);
+    if (added.status !== 201) throw new Error(`addMember failed: ${JSON.stringify(added.body)}`);
   }
   return groupId;
 }
@@ -404,20 +314,19 @@ export function verbs(api: Client) {
   };
 }
 
-/** Inserts a settlement row directly (the HTTP create endpoint currently 500s after inserting). */
+/** Inserts a settlement row directly (fast setup without going through the HTTP endpoint). */
 export async function seedSettlement(input: {
   groupId: string;
   fromUserId: string;
   toUserId: string;
-  amount: string;
+  /** Rupees, e.g. 50 or '50.00'. */
+  amount: number | string;
   method?: 'cash' | 'upi' | 'bank_transfer' | 'other';
 }) {
   const { amount, ...rest } = input;
-  // Hono/D1 stores integer paise; Express stores numeric(12,2) strings.
-  const money = isHono() ? { amountPaise: toPaise(amount) } : { amount };
-  const [row] = await (getDb() as any)
+  const [row] = await getDb()
     .insert(schema.settlements)
-    .values({ id: randomUUID(), ...rest, ...money })
+    .values({ id: randomUUID(), ...rest, amountPaise: toPaise(amount) })
     .returning();
   return row;
 }
@@ -448,24 +357,4 @@ export async function seedGroup(
   ]);
   label(groupId, `group:${tag}`);
   return groupId;
-}
-
-/**
- * FIXED in Hono: group members and simplified-debt parties carry a nullable `upiId`
- * (Express omits it). On Hono this asserts the key is present, then drops it so the
- * Express-recorded snapshot still guards everything else.
- */
-export function snapWithoutUpi(res: ClientResponse) {
-  if (isHono()) {
-    const data = res.body?.data;
-    const parties: Record<string, unknown>[] = [
-      ...(data?.members ?? []).map((m: { user: Record<string, unknown> }) => m.user),
-      ...(data?.simplifiedDebts ?? []).flatMap((d: { from: object; to: object }) => [d.from, d.to]),
-    ];
-    for (const party of parties) {
-      if (!('upiId' in party)) throw new Error('Hono party must carry upiId');
-      delete party.upiId;
-    }
-  }
-  return snap(res);
 }

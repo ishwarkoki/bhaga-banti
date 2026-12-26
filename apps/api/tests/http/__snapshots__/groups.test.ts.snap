@@ -252,6 +252,7 @@ exports[`GET /api/groups/:id > returns the group with members and creator to a m
             "id": "<user:alice>",
             "image": null,
             "name": "Alice",
+            "upiId": null,
           },
           "userId": "<user:alice>",
         },
@@ -265,6 +266,7 @@ exports[`GET /api/groups/:id > returns the group with members and creator to a m
             "id": "<user:bob>",
             "image": null,
             "name": "Bob",
+            "upiId": null,
           },
           "userId": "<user:bob>",
         },
@@ -275,17 +277,6 @@ exports[`GET /api/groups/:id > returns the group with members and creator to a m
     "success": true,
   },
   "status": 200,
-}
-`;
-
-exports[`GET /api/groups/:id > unknown group id -> 403 (not 404) 1`] = `
-{
-  "body": {
-    "error": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
-    "message": "You do not have access to this group / ଆପଣଙ୍କୁ ଏହି ଗ୍ରୁପ୍ ପ୍ରବେଶ ଅଧିକାର ନାହିଁ",
-    "success": false,
-  },
-  "status": 403,
 }
 `;
 
@@ -426,28 +417,6 @@ exports[`POST /api/groups > creates a group and makes the creator an admin 1`] =
 }
 `;
 
-exports[`POST /api/groups/:id/members > 400 when the user is already a member 1`] = `
-{
-  "body": {
-    "error": "User is already a member / ସଦସ୍ୟ ପୂର୍ବରୁ ଗ୍ରୁପ୍ ରେ ଅଛନ୍ତି",
-    "message": "User is already a member / ସଦସ୍ୟ ପୂର୍ବରୁ ଗ୍ରୁପ୍ ରେ ଅଛନ୍ତି",
-    "success": false,
-  },
-  "status": 400,
-}
-`;
-
-exports[`POST /api/groups/:id/members > 400 when userId is missing 1`] = `
-{
-  "body": {
-    "error": "userId is required",
-    "message": "userId is required",
-    "success": false,
-  },
-  "status": 400,
-}
-`;
-
 exports[`POST /api/groups/:id/members > 403 for a regular member 1`] = `
 {
   "body": {
@@ -456,6 +425,17 @@ exports[`POST /api/groups/:id/members > 403 for a regular member 1`] = `
     "success": false,
   },
   "status": 403,
+}
+`;
+
+exports[`POST /api/groups/:id/members > 409 when the user is already a member 1`] = `
+{
+  "body": {
+    "error": "User is already a member / ସଦସ୍ୟ ପୂର୍ବରୁ ଗ୍ରୁପ୍ ରେ ଅଛନ୍ତି",
+    "message": "User is already a member / ସଦସ୍ୟ ପୂର୍ବରୁ ଗ୍ରୁପ୍ ରେ ଅଛନ୍ତି",
+    "success": false,
+  },
+  "status": 409,
 }
 `;
 
@@ -472,7 +452,7 @@ exports[`POST /api/groups/:id/members > admin adds an existing user as a regular
     "message": "Member added successfully / ସଦସ୍ୟ ସଫଳତାର ସହ ଯୋଡ଼ାଗଲେ",
     "success": true,
   },
-  "status": 200,
+  "status": 201,
 }
 `;
 

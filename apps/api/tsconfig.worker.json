@@ -5,5 +5,5 @@
     "lib": ["ES2023"],
     "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types", "node"]
   },
-  "include": ["src/worker/**/*", "tests/worker/**/*", "vitest.config.ts", "tests/http/ported.ts"]
+  "include": ["src/worker/**/*", "tests/worker/**/*", "vitest.config.ts", "tests/http/**/*"]
 }
