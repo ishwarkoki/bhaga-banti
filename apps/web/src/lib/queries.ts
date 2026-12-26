@@ -1,5 +1,5 @@
 import type { InferResponseType } from 'hono/client';
-import { queryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { api, apiFetch, unwrap } from './api';
 import type {
   GroupBalances,
@@ -29,6 +29,7 @@ type ExpenseListResponse = InferResponseType<
   (typeof api.api.expenses.group)[':groupId']['$get'],
   200
 >;
+type ActivityResponse = InferResponseType<typeof api.api.activity.$get, 200>;
 
 export type Group = GroupResponse['data'];
 export type GroupMember = Group['members'][number];
@@ -41,6 +42,8 @@ export type GroupListItem = GroupListResponse['data']['groups'][number];
 export type Expense = ExpenseListResponse['data']['expenses'][number];
 export type ExpenseSplit = Expense['splits'][number];
 export type SplitType = Expense['splitType'];
+export type Activity = ActivityResponse['data']['activities'][number];
+export type ActivityPage = ActivityResponse['data'];
 
 export const groupsQuery = queryOptions({
   queryKey: ['groups'],
@@ -54,6 +57,21 @@ export const archivedGroupsQuery = queryOptions({
     unwrap<GroupListResponse['data']>(
       await api.api.groups.$get({ query: { limit: '100', archived: 'true' } }),
     ),
+});
+
+export const activityQuery = infiniteQueryOptions({
+  queryKey: ['activity'],
+  queryFn: async ({ pageParam }) =>
+    unwrap<ActivityPage>(
+      await api.api.activity.$get({
+        query: { page: String(pageParam), limit: '30' },
+      }),
+    ),
+  initialPageParam: 1,
+  getNextPageParam: (lastPage) =>
+    lastPage.pagination.page < lastPage.pagination.totalPages
+      ? lastPage.pagination.page + 1
+      : undefined,
 });
 
 export const groupQuery = (groupId: string) =>

@@ -43,10 +43,7 @@ describe('signed-in navigation by breakpoint', () => {
     const nav = within(tabBar);
     expect(nav.getByRole('link', { name: 'Groups' })).toHaveAttribute('aria-current', 'page');
     expect(nav.getByRole('button', { name: 'Add expense' })).toBeInTheDocument();
-    // Activity is `planned` in the feature registry: disabled with a badge, not a dead link.
-    const activity = nav.getByRole('button', { name: /Activity, Coming soon/ });
-    expect(activity).toHaveAttribute('aria-disabled', 'true');
-    expect(activity).not.toHaveAttribute('href');
+    expect(nav.getByRole('link', { name: 'Activity' })).toHaveAttribute('href', '/activity');
   });
 
   it('shows the sidebar (not the tab bar) on a 1280px desktop', async () => {
@@ -57,6 +54,10 @@ describe('signed-in navigation by breakpoint', () => {
     expect(within(sidebar).getByRole('link', { name: 'Roadmap' })).toHaveAttribute(
       'href',
       '/roadmap',
+    );
+    expect(within(sidebar).getByRole('link', { name: 'Activity' })).toHaveAttribute(
+      'href',
+      '/activity',
     );
     expect(await screen.findByText('No groups yet')).toBeInTheDocument();
   });

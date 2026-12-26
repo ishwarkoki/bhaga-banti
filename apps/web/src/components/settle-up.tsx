@@ -12,24 +12,22 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { RowsSkeleton } from '@/components/ui/skeleton';
-import { useT, type MessageKey } from '@/i18n';
+import { useT } from '@/i18n';
 import { apiFetch, errorMessage } from '@/lib/api';
 import type { SimplifiedDebts } from '@/lib/contracts';
 import { cn } from '@/lib/cn';
 import { formatDate, formatINR } from '@/lib/format';
 import { groupSettlementsQuery, simplifiedDebtsQuery } from '@/lib/queries';
 import { isPendingRoute } from '@/lib/query-client';
-import { parseSettleAmount, SETTLE_METHODS, type SettleMethod } from '@/lib/settle';
+import {
+  SETTLE_METHODS,
+  SETTLE_METHOD_KEYS,
+  parseSettleAmount,
+  type SettleMethod,
+} from '@/lib/settle';
 import { buildUpiLink, isValidUpiId } from '@/lib/upi';
 
 type Debt = SimplifiedDebts['simplifiedDebts'][number];
-
-const METHOD_LABEL: Record<SettleMethod, MessageKey> = {
-  cash: 'methodCash',
-  upi: 'methodUpi',
-  bank_transfer: 'methodBank',
-  other: 'methodOther',
-};
 
 /**
  * Settle-up tab: the simplest set of payments for the group. The signed-in user can pay
@@ -146,7 +144,7 @@ function RecentPayments({ groupId, meId }: { groupId: string; meId?: string }) {
                 to: s.toUserId === meId ? t('you') : s.toUser.name,
               })}
             </span>
-            <Badge>{t(METHOD_LABEL[s.method])}</Badge>
+            <Badge>{t(SETTLE_METHOD_KEYS[s.method])}</Badge>
             <span className="shrink-0 text-sm text-kajal-muted">
               {formatDate(s.settledAt ?? s.createdAt)}
             </span>
@@ -273,7 +271,7 @@ export function RecordPaymentForm({
               )}
             >
               {method === m ? <Check aria-hidden="true" className="size-4" /> : null}
-              {t(METHOD_LABEL[m])}
+              {t(SETTLE_METHOD_KEYS[m])}
             </button>
           ))}
         </div>

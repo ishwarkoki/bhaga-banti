@@ -95,6 +95,12 @@ const OPS: Record<string, Op> = {
   },
 
   'GET /api/balances': { summary: 'My total balance across groups', tag: 'Balances' },
+  'GET /api/activity': {
+    summary: 'Recent expenses and settlements across my groups (paginated)',
+    tag: 'Activity',
+    query: paginationSchema,
+    returns: '{ activities, pagination }',
+  },
   'GET /api/groups/:groupId/balances': {
     summary: 'Per-member balances in a group',
     tag: 'Balances',

@@ -143,9 +143,9 @@ export const FEATURES: readonly Feature[] = [
   {
     id: 'activity-feed',
     label: 'Activity feed',
-    description: 'A timeline of expenses, settlements and changes across your groups.',
-    status: 'planned',
-    apiRoutes: [],
+    description: 'A timeline of expenses and settlements across your groups.',
+    status: 'live',
+    apiRoutes: ['GET /api/activity'],
   },
   {
     id: 'expense-comments',
