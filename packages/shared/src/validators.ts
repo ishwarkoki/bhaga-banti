@@ -98,9 +98,9 @@ export const updateExpenseSchema = z.object({
     ])
     .optional(),
   expenseDate: z.coerce.date().optional(),
-  /** Hono only: Express ignores it. Changing it requires `splits`. */
+  /** Changing it requires `splits`. */
   splitType: z.enum(['equal', 'exact', 'percentage', 'shares']).optional(),
-  /** Hono only: Express ignores it. Must be a member of the expense's group. */
+  /** Must be a member of the expense's group. */
   paidBy: z.string().uuid().optional(),
   splits: z.array(expenseSplitSchema).min(1).optional(),
   notes: z.string().max(1000).optional(),

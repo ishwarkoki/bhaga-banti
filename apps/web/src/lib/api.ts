@@ -37,9 +37,8 @@ export async function unwrap<T>(response: Response): Promise<T> {
 }
 
 /**
- * Fetch for endpoints that exist in the API contract but are not yet registered in the
- * Hono app (being ported from Express). Once a route lands in `AppType`, switch its hook
- * to `api.…` so the types come from the server.
+ * Untyped fetch for hooks that do not use the typed `hc<AppType>` client yet. Every route
+ * is in `AppType` now; switch a hook to `api.…` so its types come from the server.
  */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {

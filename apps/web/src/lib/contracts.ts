@@ -1,6 +1,6 @@
 /**
- * Response shapes of API routes still being ported to Hono, copied from the Express
- * services. Delete each type once its route is in `AppType` and the hook uses `api.…`.
+ * Hand-written response shapes for hooks that still use `apiFetch`. Every route is in
+ * `AppType` now: delete each type once its hook switches to `api.…`.
  */
 export type UserSummary = {
   id: string;
