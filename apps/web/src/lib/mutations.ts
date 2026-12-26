@@ -7,10 +7,12 @@ import {
   groupExpensesQuery,
   groupQuery,
   groupsQuery,
+  meQuery,
   type Expense,
   type Group,
   type GroupListItem,
   type GroupMember,
+  type Me,
   type SplitType,
 } from './queries';
 import type { SplitLine } from './splits';
@@ -285,5 +287,37 @@ export function useRemoveMember(groupId: string) {
         queryClient.invalidateQueries({ queryKey: ['groups'], exact: true }),
         queryClient.invalidateQueries({ queryKey: ['balances'] }),
       ]),
+  });
+}
+
+export type ProfileChanges = {
+  name?: string;
+  phone?: string | null;
+  preferredLanguage?: 'en' | 'or';
+  timezone?: string;
+  upiId?: string | null;
+};
+
+/** PATCH /api/me with an optimistic write to the cached profile, rolled back on error. */
+export function useUpdateProfile({ silent = false }: { silent?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  const t = useT();
+  return useMutation({
+    mutationFn: async (changes: ProfileChanges) =>
+      unwrap<{ user: Me }>(await api.api.me.$patch({ json: changes })),
+    onMutate: async (changes) => {
+      const key = meQuery.queryKey;
+      const snapshot = await snapshotOf(queryClient, [key]);
+      queryClient.setQueryData<Me>(key, (old) => (old ? { ...old, ...changes } : old));
+      return { snapshot };
+    },
+    onSuccess: ({ user }) => {
+      queryClient.setQueryData(meQuery.queryKey, user);
+      if (!silent) toast.success(t('profileSaved'));
+    },
+    onError: (error, _changes, context) => {
+      restore(queryClient, context?.snapshot);
+      toast.error(errorMessage(error));
+    },
   });
 }

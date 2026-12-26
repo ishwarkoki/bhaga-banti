@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ERROR_MESSAGES } from './constants.js';
 
 // UUID validation
 export const uuidSchema = z.string().uuid();
@@ -124,3 +125,29 @@ export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;
 export type CreateSettlementInput = z.infer<typeof createSettlementSchema>;
 export type CreateInviteInput = z.infer<typeof createInviteSchema>;
+
+// Profile (PATCH /api/me)
+export const UPI_ID_PATTERN = /^[\w.-]{2,}@[a-zA-Z][\w.-]{1,}$/;
+export const PHONE_PATTERN = /^\+?[0-9][0-9 ()-]{5,18}[0-9]$/;
+
+export function isValidTimezone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const updateProfileSchema = z
+  .object({
+    name: z.string().trim().min(1).max(255),
+    phone: z.string().trim().regex(PHONE_PATTERN, ERROR_MESSAGES.INVALID_PHONE).nullable(),
+    preferredLanguage: z.enum(['en', 'or']),
+    timezone: z.string().refine(isValidTimezone, ERROR_MESSAGES.INVALID_TIMEZONE),
+    upiId: z.string().trim().regex(UPI_ID_PATTERN, ERROR_MESSAGES.INVALID_UPI_ID).nullable(),
+  })
+  .partial()
+  .refine((value) => Object.values(value).some((v) => v !== undefined), {
+    message: ERROR_MESSAGES.EMPTY_PROFILE_UPDATE,
+  });

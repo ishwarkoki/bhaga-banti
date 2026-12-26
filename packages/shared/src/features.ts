@@ -179,8 +179,8 @@ export const FEATURES: readonly Feature[] = [
     id: 'profile-editing',
     label: 'Edit your profile',
     description: 'Change your name, phone, language, time zone and UPI ID.',
-    status: 'planned',
-    apiRoutes: [],
+    status: 'live',
+    apiRoutes: ['PATCH /api/me'],
   },
   {
     id: 'password-reset',
