@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { useT } from '@/i18n';
 import { authClient } from '@/lib/auth-client';
-import { safeRedirect, sessionQuery } from '@/lib/session';
+import { refreshSession, safeRedirect, sessionQuery } from '@/lib/session';
 
 type Search = { redirect?: string };
 
@@ -46,7 +46,7 @@ function SignIn() {
       setError(authError.message ?? t('errorBody'));
       return;
     }
-    await queryClient.invalidateQueries({ queryKey: ['session'] });
+    await refreshSession(queryClient);
     toast.success(t('welcomeBack'));
     await navigate({ to: safeRedirect(search.redirect) });
   }
