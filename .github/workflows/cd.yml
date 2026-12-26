@@ -75,6 +75,9 @@ jobs:
         run: pnpm exec wrangler deploy
 
       - name: Build web app
+        env:
+          # Show the "Continue with Google" button; requires GOOGLE_CLIENT_ID/SECRET on the API Worker.
+          VITE_GOOGLE_AUTH: 'true'
         run: pnpm --filter @bhaga/web build
 
       - name: Deploy web Worker

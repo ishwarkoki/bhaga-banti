@@ -47,6 +47,8 @@ jobs:
           echo "url=$(grep -oE 'https://[^ ]+workers\.dev' "$RUNNER_TEMP/api.log" | head -n 1)" >> "$GITHUB_OUTPUT"
 
       - name: Build web app
+        env:
+          VITE_GOOGLE_AUTH: 'true'
         run: pnpm --filter @bhaga/web build
 
       - name: Upload web preview version
