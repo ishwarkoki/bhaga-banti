@@ -1,9 +1,0 @@
-{
-  // Typechecks the Cloudflare Worker (workerd runtime types + nodejs_compat node types).
-  "extends": "@bhaga/config/tsconfig.base.json",
-  "compilerOptions": {
-    "lib": ["ES2023"],
-    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types", "node"]
-  },
-  "include": ["src/worker/**/*", "tests/worker/**/*", "vitest.config.ts", "tests/http/**/*"]
-}

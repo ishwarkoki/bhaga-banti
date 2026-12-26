@@ -10,7 +10,6 @@
   "scripts": {
     "dev": "pnpm --filter @bhaga/api dev",
     "dev:web": "pnpm --filter @bhaga/web dev",
-    "dev:watch": "pnpm -r --parallel --if-present dev:watch",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present test",

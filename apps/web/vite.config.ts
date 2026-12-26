@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// The API Worker runs on :8787 under `wrangler dev` (pnpm --filter @bhaga/api dev:worker).
+// The API Worker runs on :8787 under `wrangler dev` (root `pnpm dev`).
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://localhost:8787';
 
 export default defineConfig({
