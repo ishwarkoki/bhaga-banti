@@ -322,6 +322,9 @@ export async function seedSettlement(input: {
   /** Rupees, e.g. 50 or '50.00'. */
   amount: number | string;
   method?: 'cash' | 'upi' | 'bank_transfer' | 'other';
+  notes?: string;
+  settledAt?: Date;
+  createdAt?: Date;
 }) {
   const { amount, ...rest } = input;
   const [row] = await getDb()

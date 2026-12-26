@@ -1,6 +1,14 @@
 export const SETTLE_METHODS = ['cash', 'upi', 'bank_transfer', 'other'] as const;
 export type SettleMethod = (typeof SETTLE_METHODS)[number];
 
+/** Translation key for each settlement method, shared by settle-up and activity rows. */
+export const SETTLE_METHOD_KEYS = {
+  cash: 'methodCash',
+  upi: 'methodUpi',
+  bank_transfer: 'methodBank',
+  other: 'methodOther',
+} as const;
+
 export type SettleError = 'amountRequired' | 'amountInvalid' | 'amountTooLarge' | 'amountDecimals';
 
 /**

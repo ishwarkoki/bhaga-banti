@@ -18,7 +18,8 @@ describe('feature registry', () => {
 
   it('treats planned features as unavailable', () => {
     expect(isAvailable('groups')).toBe(true);
-    expect(isAvailable('activity-feed')).toBe(false);
+    expect(isAvailable('activity-feed')).toBe(true);
+    expect(isAvailable('expense-comments')).toBe(false);
     const groups = featuresByStatus();
     expect(groups.live.length + groups.beta.length + groups.planned.length).toBe(FEATURES.length);
   });
