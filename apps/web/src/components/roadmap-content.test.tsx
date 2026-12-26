@@ -9,7 +9,7 @@ describe('roadmap', () => {
     const groups = featuresByStatus();
     for (const status of ['live', 'beta', 'planned'] as const) {
       const list = screen.getByTestId(`roadmap-${status}`);
-      const items = within(list).getAllByRole('listitem');
+      const items = within(list).queryAllByRole('listitem');
       expect(items).toHaveLength(groups[status].length);
       for (const feature of groups[status]) {
         expect(within(list).getByRole('heading', { name: feature.label })).toBeInTheDocument();
