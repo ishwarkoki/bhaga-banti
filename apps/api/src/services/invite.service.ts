@@ -14,9 +14,8 @@ function generateToken() {
 }
 
 /**
- * Port of src/services/invite.service.ts onto D1. Deliberate fixes (see
- * tests/http/invites.test.ts `FIXED in Hono`):
- * - validate / accept / list-for-group work (Express always 500s: no relations on invitations)
+ * Invite creation, validation, acceptance and revocation on D1. Behaviour notes:
+ * - validate / accept / list-for-group all work
  * - an unknown group is 404 for create/list (existence is checked before admin rights)
  * - accept claims the invite with a conditional UPDATE so it cannot be used twice
  * The invite email is sent by the route via waitUntil, not here.

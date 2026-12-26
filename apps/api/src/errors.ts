@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import { ZodError } from 'zod';
 import type { AppEnv } from './env.js';
 
-/** Same contract as src/middleware/error.ts AppError, without Express. */
+/** Application error carrying an HTTP status and a client-facing message. */
 export class AppError extends Error {
   statusCode: number;
   isOperational: boolean;

@@ -6,8 +6,8 @@ import type { Database } from './db.js';
 
 /**
  * Better Auth built per request from `c.env` (Workers have no process.env at
- * module scope). Mirrors src/config/auth.ts: same model names and additional
- * user fields; Google is enabled only when both credentials are present.
+ * module scope). Uses the app's model names and additional user fields; Google is
+ * enabled only when both credentials are present.
  */
 export function createAuth(env: Bindings, database: Database) {
   const trustedOrigins = [env.BETTER_AUTH_URL, env.FRONTEND_URL].filter(

@@ -42,7 +42,7 @@ export type SentEmail = { to: string | string[]; subject: string; text?: string;
 export const emails: SentEmail[] = [];
 export const emailFailure = { enabled: false };
 
-/** Mock for `sendEmail` in src/config/email.ts. */
+/** Mock for `sendEmail`. */
 export async function sendEmailMock(options: SentEmail): Promise<void> {
   if (emailFailure.enabled) throw new Error('SMTP down');
   emails.push(options);

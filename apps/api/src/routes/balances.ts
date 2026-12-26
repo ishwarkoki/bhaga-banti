@@ -5,14 +5,14 @@ import { requireAuth } from '../middleware.js';
 import { BalanceService } from '../services/balance.service.js';
 import { validate } from '../validation.js';
 
-/** Mounted at `/api/balances`. Port of src/routes/balances.routes.ts + controller (user total). */
+/** Mounted at `/api/balances`. Returns the signed total balance of the current user. */
 export const balanceRoutes = new Hono<AppEnv>()
   .use('*', requireAuth)
   .get('/', async (c) => c.json(await BalanceService.getUserTotalBalance(c.var.user.id)));
 
 /**
- * Mounted at `/api/groups`: `/:groupId/balances` and `/:groupId/simplify`. Express mounted
- * these on `/api` with full paths; groups routes own the other `/api/groups/*` paths.
+ * Mounted at `/api/groups`: `/:groupId/balances` and `/:groupId/simplify`. The groups
+ * routes own the other `/api/groups/*` paths.
  */
 export const groupBalanceRoutes = new Hono<AppEnv>()
   .get('/:groupId/balances', requireAuth, validate('param', groupIdParamSchema), async (c) =>

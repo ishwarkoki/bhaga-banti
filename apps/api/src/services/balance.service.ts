@@ -23,9 +23,9 @@ const toWire = ({ paid, owes, net, ...who }: PaiseBalance) => ({
 });
 
 /**
- * Port of src/services/balance.service.ts + ExpenseService.calculateGroupBalances onto D1.
+ * Group balance projection and debt simplification on D1.
  * All arithmetic is integer paise; only the final response is converted to rupees.
- * Deliberate fixes vs Express (see tests/http/balances.test.ts `FIXED in Hono`):
+ * Behaviour notes:
  * - `paid`/`owes` are exact (no float artefacts like 0.30000000000000004)
  * - a settlement involving a user with no expense activity adds that user to the list
  *   and is applied to both sides, so nets always sum to exactly 0
@@ -122,7 +122,7 @@ export class BalanceService {
         amountPaise: b.net,
       })),
     );
-    // FIXED in Hono: payers/payees carry `upiId` (nullable) for the "Pay with UPI" link.
+    // Payers/payees carry `upiId` (nullable) for the "Pay with UPI" link.
     const upiById = await BalanceService.upiIds(
       simplified.flatMap((t) => [t.from.userId, t.to.userId]),
     );

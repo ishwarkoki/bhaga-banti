@@ -13,7 +13,7 @@ const layout = (title: string, body: string) => `
     <p style="margin-top: 30px; color: #666;">Best regards,<br>The Bhaga-Banti Team</p>
   </div>`;
 
-/** Ports of src/config/email.ts emailTemplates, with user-supplied text HTML-escaped. */
+/** Transactional email templates, with user-supplied text HTML-escaped. */
 export const emailTemplates = {
   addedToGroup: (to: string, groupName: string, addedBy: string): EmailMessage => ({
     to,

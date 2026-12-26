@@ -15,9 +15,8 @@ import { GroupService } from '../services/group.service.js';
 import { validate } from '../validation.js';
 
 /**
- * /api/groups. Port of src/routes/groups.ts + src/controllers/groups.controller.ts.
- * Auth runs for every path under the prefix (like Express's `router.use(requireAuth)`),
- * then params, then body/query are validated, in that order.
+ * /api/groups. Auth runs for every path under the prefix, then params, then body/query
+ * are validated, in that order.
  */
 export const groupRoutes = new Hono<AppEnv>()
   .use('*', requireAuth)
@@ -45,7 +44,7 @@ export const groupRoutes = new Hono<AppEnv>()
   })
   .get('/:id/members', validate('param', idParamSchema), async (c) => {
     const { id } = c.req.valid('param');
-    // Express answers this endpoint's 403 with a plain 'Access denied'; kept for parity.
+    // This endpoint answers its 403 with a plain 'Access denied' message.
     await GroupService.assertAccess(id, c.var.user.id, { message: 'Access denied' });
     return c.json({ success: true as const, data: await GroupService.getGroupMembers(id) });
   })

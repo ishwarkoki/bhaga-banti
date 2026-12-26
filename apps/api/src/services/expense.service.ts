@@ -29,7 +29,7 @@ function toUnits(convert: (n: number) => number, value: number): number {
   }
 }
 
-/** Mirrors Express `validateSplits` (tolerance 0.01 rupee) but in exact integer paise. */
+/** Checks that split amounts add up to the total, in exact integer paise (1 paisa tolerance). */
 function assertSplitsMatch(splitPaise: number[], totalPaise: number) {
   const sum = splitPaise.reduce((acc, p) => acc + p, 0);
   if (Math.abs(sum - totalPaise) > 1) throw new AppError(ERROR_MESSAGES.INVALID_SPLIT, 400);
@@ -99,19 +99,19 @@ function presentExpense<T extends { amountPaise: number; splits: SplitRow[] }>(e
 }
 
 /**
- * Port of src/services/expense.service.ts onto D1 (balances live with the balances port).
- * Amounts are rupee numbers on the wire and integer paise in the DB. Deliberate fixes
- * (see tests/http/expenses*.test.ts `FIXED in Hono`):
- * - an unknown group is 404 (existence before membership), non-members stay 403
- * - amounts / percentages / shares with more than 2 decimals are 400 (Express rounded)
- * - split sum tolerance is 1 paisa in exact integers (Express: float 0.01, so 3 x 33.33 for 100 failed)
- * - `shares` is persisted and `percentage: 0` is kept (Express dropped both)
- * - a split for an unknown user is 404 and nothing is written (Express: 500 + orphan expense)
+ * Expense CRUD and split validation on D1 (balances live with the balances service).
+ * Amounts are rupee numbers on the wire and integer paise in the DB.
+ * Behaviour notes:
+ * - an unknown group is 404 (existence before membership), non-members get 403
+ * - amounts / percentages / shares with more than 2 decimals are 400
+ * - split sum tolerance is 1 paisa in exact integers
+ * - `shares` is persisted and `percentage: 0` is kept
+ * - a split for an unknown user is 404 and nothing is written
  * - create/update write expense + splits atomically (D1 batch)
  * - update may change `splitType` and `paidBy` (payer must be a member). Changing the amount or
  *   split type needs new `splits` (400 otherwise), except an amount-only edit of an equal split,
- *   which recomputes equal splits (Express left stale splits). Splits are replaced atomically.
- * Still as Express: split users need not be members.
+ *   which recomputes equal splits. Splits are replaced atomically.
+ * Split users need not be members.
  */
 export class ExpenseService {
   /** Returns the envelope plus what the route needs for the new-expense email. */

@@ -14,9 +14,8 @@ import { ExpenseService } from '../services/expense.service.js';
 import { validate } from '../validation.js';
 
 /**
- * /api/expenses. Port of src/routes/expenses.routes.ts + src/controllers/expenses.controller.ts.
- * `/group/:groupId` is two segments, so it never collides with `/:id`; a bare
- * `/group` is captured by `/:id` and fails uuid validation, as on Express.
+ * /api/expenses. `/group/:groupId` is two segments, so it never collides with `/:id`;
+ * a bare `/group` is captured by `/:id` and fails uuid validation.
  */
 export const expenseRoutes = new Hono<AppEnv>()
   .use('*', requireAuth)

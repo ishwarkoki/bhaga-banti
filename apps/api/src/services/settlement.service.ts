@@ -16,12 +16,9 @@ const toWire = <T extends { amountPaise: number }>({ amountPaise, ...rest }: T) 
 });
 
 /**
- * Port of src/services/settlement.service.ts onto D1. Deliberate fixes vs Express
- * (see tests/http/settlements.test.ts `FIXED in Hono`): Express's relational reads
- * threw (no `relations()` for settlements), so create answered 500 after inserting,
- * lists always 500'd and delete never worked. Here they all work, an unknown
- * settlement is 404, an unknown group is 404 (existence before membership) and an
- * amount with more than 2 decimals is 400.
+ * Settlement creation, listing and deletion on D1. Create, list and delete all work;
+ * an unknown settlement is 404, an unknown group is 404 (existence before membership)
+ * and an amount with more than 2 decimals is 400.
  */
 export class SettlementService {
   static async createSettlement(fromUserId: string, input: CreateSettlementInput) {

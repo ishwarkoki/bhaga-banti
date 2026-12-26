@@ -7,8 +7,8 @@ const JSON_TYPE = /^application\/([\w.-]+\+)?json$/i;
 /**
  * `zValidator` that throws the ZodError instead of answering itself, so `onError`
  * renders the standard `{ success: false, error: 'Validation Error', message }`
- * envelope (same text as Express). For `json`, a request without a JSON body is
- * validated as `undefined` (like Express's `req.body`), not Hono's default `{}`.
+ * envelope. For `json`, a request without a JSON body is validated as `undefined`,
+ * not Hono's default `{}`.
  * Types flow into `AppType`, so the web app's `hc` client sees the input shape.
  */
 export function validate<Target extends keyof ValidationTargets, Schema extends ZodType>(

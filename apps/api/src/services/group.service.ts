@@ -8,15 +8,14 @@ import { AppError } from '../errors.js';
 const userColumns = { id: true, name: true, email: true, image: true } as const;
 
 /**
- * Insertion order for membership lists. Without it SQLite walks whichever index it
- * picks (e.g. the (group_id, user_id) unique index -> random uuid order); Express on
- * Postgres returned heap (insertion) order.
+ * Insertion order for membership lists (members in the order they joined). Without it
+ * SQLite walks whichever index it picks (e.g. the (group_id, user_id) unique index ->
+ * random uuid order).
  */
 const byInsertion = { orderBy: sql`rowid` };
 
 /**
- * Port of src/services/group.service.ts onto D1. Same envelopes and messages, with
- * these deliberate fixes (see tests/http/groups.test.ts `FIXED in Hono`):
+ * Group CRUD and membership checks on D1. Behaviour notes:
  * - an unknown group is 404 (existence is checked before membership); existing
  *   groups still answer 403 to non-members
  * - addMember: unknown user -> 404, duplicate -> 409 (unique index backs it up)
@@ -77,7 +76,7 @@ export class GroupService {
     const group = await db.query.groups.findFirst({
       where: eq(groups.id, groupId),
       with: {
-        // FIXED in Hono: members carry `upiId` (nullable) so the web can build "Pay with UPI".
+        // Members carry `upiId` (nullable) so the web can build "Pay with UPI".
         members: {
           ...byInsertion,
           with: { user: { columns: { ...userColumns, upiId: true } } },

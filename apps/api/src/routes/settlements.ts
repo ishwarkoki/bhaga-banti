@@ -16,9 +16,8 @@ import { SettlementService } from '../services/settlement.service.js';
 import { validate } from '../validation.js';
 
 /**
- * /api/settlements. Port of src/routes/settlements.routes.ts + controller.
- * Hono routes by method + specific path, so `/user` and `/group/:groupId` can never be
- * captured by `/:id` (DELETE-only anyway).
+ * /api/settlements. Routes match by method + specific path, so `/user` and
+ * `/group/:groupId` can never be captured by `/:id` (DELETE-only anyway).
  */
 export const settlementRoutes = new Hono<AppEnv>()
   .use('*', requireAuth)

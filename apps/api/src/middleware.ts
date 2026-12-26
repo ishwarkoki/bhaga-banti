@@ -25,7 +25,7 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
 
 type LimiterName = 'RATE_LIMIT_GENERAL' | 'RATE_LIMIT_AUTH' | 'RATE_LIMIT_INVITE';
 
-// Same wording as the Express limiters (src/middleware/rate-limit.ts).
+// Rate-limit responses use this wording.
 const LIMIT_MESSAGES: Record<LimiterName, { error: string; message: string }> = {
   RATE_LIMIT_GENERAL: {
     error: 'Too many requests, please try again later',

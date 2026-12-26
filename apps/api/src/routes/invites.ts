@@ -29,8 +29,8 @@ async function createInviteHandler(c: Context<AppEnv>, groupId: string, email: s
 }
 
 /**
- * /api/groups/:groupId/invites. Port of src/routes/group-invites.routes.ts; mounted
- * under /api/groups after groupRoutes (its `/:id` routes never match these paths).
+ * /api/groups/:groupId/invites. Mounted under /api/groups after groupRoutes (its `/:id`
+ * routes never match these paths).
  */
 export const groupInviteRoutes = new Hono<AppEnv>()
   .post(
@@ -51,9 +51,9 @@ export const groupInviteRoutes = new Hono<AppEnv>()
   );
 
 /**
- * /api/invites. Port of src/routes/invites.routes.ts. Route-order hazard: Express
- * registered `/:token` before `/groups/...`; the segment counts differ so there is no
- * clash, but `GET /api/invites/groups` is still the token "groups" (a 404 invite).
+ * /api/invites. Route-order note: `/:token` is registered before `/groups/...`; the
+ * segment counts differ so there is no clash, but `GET /api/invites/groups` is still
+ * the token "groups" (a 404 invite).
  * Validate is public; everything else needs a session.
  */
 export const inviteRoutes = new Hono<AppEnv>()
@@ -66,7 +66,7 @@ export const inviteRoutes = new Hono<AppEnv>()
   .post('/:token/accept', requireAuth, validate('param', tokenParamSchema), async (c) =>
     c.json(await InviteService.acceptInvite(c.req.valid('param').token, c.var.user.id)),
   )
-  // Duplicate of the /api/groups/:groupId/invites pair, kept for parity with Express.
+  // Legacy alias of the /api/groups/:groupId/invites pair, kept for existing clients.
   .post(
     '/groups/:groupId/invites',
     requireAuth,

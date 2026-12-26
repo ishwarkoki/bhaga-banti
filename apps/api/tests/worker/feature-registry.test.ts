@@ -13,7 +13,7 @@ const unregistered = new Set<string>([
   'GET /health',
   'GET /api-docs',
   'GET /api-docs/openapi.json',
-  // Express-parity duplicate of POST/GET /api/groups/:groupId/invites (see routes/invites.ts).
+  // Legacy alias of POST/GET /api/groups/:groupId/invites (see routes/invites.ts).
   'POST /api/invites/groups/:p/invites',
   'GET /api/invites/groups/:p/invites',
 ]);
