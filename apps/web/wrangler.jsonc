@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "bhaga-banti-web",
   "main": "worker.ts",
+  "routes": [{ "pattern": "bhagabanti.ishwarkokkili.com", "custom_domain": true }],
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
   // Workers static assets: the Vite build. Unknown paths serve index.html (SPA routing).

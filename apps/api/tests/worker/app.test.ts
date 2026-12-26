@@ -89,8 +89,7 @@ describe('worker: error envelope', () => {
     expect(await response.json()).toEqual({
       success: false,
       error: 'Unauthorized / ଅନାଧିକୃତ',
-      message: 'Unauthorized / ଅନାଧିକୃତ',
-      stack: expect.any(String), // ENVIRONMENT=development in wrangler.jsonc vars
+      message: 'Unauthorized / ଅନାଧିକୃତ', // no stack: ENVIRONMENT=production in wrangler.jsonc vars
     });
   });
 

@@ -2,15 +2,16 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "bhaga-banti-api",
   "main": "src/index.ts",
+  "routes": [{ "pattern": "bhagabanti-api.ishwarkokkili.com", "custom_domain": true }],
   "compatibility_date": "2026-12-01",
   // nodejs_compat provides node:async_hooks (AsyncLocalStorage for the
   // request-scoped db) and the node built-ins Better Auth relies on.
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "vars": {
-    "ENVIRONMENT": "development",
-    "BETTER_AUTH_URL": "http://localhost:8787",
-    "FRONTEND_URL": "http://localhost:5173",
+    "ENVIRONMENT": "production",
+    "BETTER_AUTH_URL": "https://bhagabanti.ishwarkokkili.com",
+    "FRONTEND_URL": "https://bhagabanti.ishwarkokkili.com",
   },
   // Secrets (BETTER_AUTH_SECRET, optional GOOGLE_CLIENT_ID/SECRET, EMAIL_FROM, optional
   // RESEND_API_KEY) come from .dev.vars locally and `wrangler secret put` when deployed.
@@ -24,9 +25,8 @@
     {
       "binding": "DB",
       "database_name": "bhaga-banti",
-      // PLACEHOLDER: replace with the id printed by `wrangler d1 create bhaga-banti`
-      // before the first deploy. Local dev and tests do not use it.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Created with `wrangler d1 create bhaga-banti`.
+      "database_id": "f2ffdd33-c316-4be1-aea2-95fd45eb9439",
       "migrations_dir": "migrations",
     },
   ],
