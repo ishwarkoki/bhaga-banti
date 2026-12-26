@@ -61,7 +61,7 @@ export const expenseRoutes = new Hono<AppEnv>()
     },
   )
   .get('/:id', validate('param', idParamSchema), async (c) => {
-    const data = await ExpenseService.getExpenseById(c.req.valid('param').id);
+    const data = await ExpenseService.getExpenseById(c.req.valid('param').id, c.var.user.id);
     return c.json({ success: true as const, data });
   })
   .put(

@@ -171,15 +171,20 @@ describe('GET /api/expenses/:id', () => {
 
   // CHARACTERIZATION (suspected bug / security): no membership check, so any authenticated
   // user can read any expense by id (expenses.controller.ts getExpenseById only checks req.user).
-  it('a user outside the group can read the expense', async () => {
+  it('a user outside the group can read the expense (Hono: 403)', async () => {
     const created = await createExpense(api, alice.id, {
       groupId,
       amount: 100,
       splits: equalThree(),
     });
     const res = await http.get(`/api/expenses/${created.body.data.id}`, dave.id);
-    expect(res.status).toBe(200);
-    expect(res.body.data.description).toBe('Dinner');
+    // FIXED in Hono: expense reads require group membership
+    if (isHono()) {
+      expect(res.status).toBe(403);
+    } else {
+      expect(res.status).toBe(200);
+      expect(res.body.data.description).toBe('Dinner');
+    }
   });
 
   it('404 for an unknown id', async () => {
