@@ -193,8 +193,8 @@ export const FEATURES: readonly Feature[] = [
     id: 'upi-settle-up',
     label: 'Settle up with UPI',
     description: 'Open your UPI app with the amount and payee filled in.',
-    status: 'planned',
-    apiRoutes: [],
+    status: 'live',
+    apiRoutes: ['GET /api/groups/:groupId/simplify'],
   },
 ];
 

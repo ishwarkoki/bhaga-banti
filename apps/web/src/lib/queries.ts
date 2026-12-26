@@ -32,20 +32,14 @@ type ExpenseListResponse = InferResponseType<
 
 export type Group = GroupResponse['data'];
 export type GroupMember = Group['members'][number];
-export type GroupListItem = GroupListResponse['data']['groups'][number];
-type RawExpense = ExpenseListResponse['data']['expenses'][number];
-/**
- * The API's `presentSplit` helper is generic, so `hc` infers only amount/percentage/shares
- * for a split and drops the row fields. The runtime shape (checked by the API's http tests)
- * is restored here until the Worker types it explicitly.
- */
-export type ExpenseSplit = RawExpense['splits'][number] & {
-  id: string;
-  expenseId: string;
+/** What expense code needs of a member: the group list omits `upiId`. */
+export type ExpenseMember = {
   userId: string;
-  user: { id: string; name: string; email: string; image: string | null };
+  user: Pick<GroupMember['user'], 'id' | 'name' | 'email' | 'image'>;
 };
-export type Expense = Omit<RawExpense, 'splits'> & { splits: ExpenseSplit[] };
+export type GroupListItem = GroupListResponse['data']['groups'][number];
+export type Expense = ExpenseListResponse['data']['expenses'][number];
+export type ExpenseSplit = Expense['splits'][number];
 export type SplitType = Expense['splitType'];
 
 export const groupsQuery = queryOptions({

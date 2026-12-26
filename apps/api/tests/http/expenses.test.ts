@@ -269,7 +269,8 @@ describe('PUT /api/expenses/:id', () => {
   // CHARACTERIZATION (suspected bug): changing `amount` without `splits` leaves the old splits
   // in place, so the expense total and its splits disagree and balances stop summing to zero
   // (expense.service.ts:245-257).
-  it.skipIf(!ported('balances'))('amount-only update leaves stale splits', async () => {
+  // FIXED in Hono: an amount-only edit of an equal split recomputes the equal splits.
+  it.skipIf(!ported('balances'))('amount-only update on an equal split', async () => {
     const res = await http.put(`/api/expenses/${expenseId}`, bob.id, { amount: 500 });
     expect(res.status).toBe(200);
     expect(res.body.data.amount).toBe(500);
@@ -277,22 +278,82 @@ describe('PUT /api/expenses/:id', () => {
       (acc: number, s: { amount: string | number }) => acc + Number(s.amount),
       0,
     );
-    expect(total).toBeCloseTo(100, 2);
     const balances = await http.get(`/api/groups/${groupId}/balances`, alice.id);
     const net = balances.body.data.balances.reduce(
       (acc: number, b: { net: number }) => acc + b.net,
       0,
     );
-    expect(net).toBeCloseTo(400, 2);
+    if (isHono()) {
+      expect(total).toBeCloseTo(500, 2);
+      expect(res.body.data.splits.map((s: { amount: number }) => s.amount)).toEqual([
+        166.67, 166.67, 166.66,
+      ]);
+      expect(net).toBeCloseTo(0, 2);
+    } else {
+      expect(total).toBeCloseTo(100, 2);
+      expect(net).toBeCloseTo(400, 2);
+    }
   });
 
   // CHARACTERIZATION (suspected bug): splitType is not part of updateExpenseSchema, so it
   // cannot be changed on update; it is silently stripped. `percentage`/`shares` follow the
   // same rules as create.
-  it('splitType in the body is ignored', async () => {
+  // FIXED in Hono: splitType is accepted, but changing it needs new splits (400 without).
+  it('splitType in the body without splits', async () => {
     const res = await http.put(`/api/expenses/${expenseId}`, bob.id, { splitType: 'exact' });
+    if (isHono()) {
+      expect(res.status).toBe(400);
+    } else {
+      expect(res.status).toBe(200);
+      expect(res.body.data.splitType).toBe('equal');
+    }
+  });
+
+  // FIXED in Hono: splitType, paidBy and splits can all change in one atomic update.
+  it.skipIf(!isHono())('changes splitType with new splits', async () => {
+    const res = await http.put(`/api/expenses/${expenseId}`, bob.id, {
+      splitType: 'exact',
+      splits: [
+        { userId: alice.id, amount: 70 },
+        { userId: bob.id, amount: 30 },
+      ],
+    });
     expect(res.status).toBe(200);
-    expect(res.body.data.splitType).toBe('equal');
+    expect(res.body.data.splitType).toBe('exact');
+    expect(res.body.data.splits.map((s: { amount: number }) => s.amount)).toEqual([70, 30]);
+  });
+
+  it.skipIf(!isHono())('amount-only update on a non-equal split is 400', async () => {
+    await http.put(`/api/expenses/${expenseId}`, bob.id, {
+      splitType: 'exact',
+      splits: [
+        { userId: alice.id, amount: 70 },
+        { userId: bob.id, amount: 30 },
+      ],
+    });
+    const res = await http.put(`/api/expenses/${expenseId}`, bob.id, { amount: 200 });
+    expect(res.status).toBe(400);
+    const after = await http.get(`/api/expenses/${expenseId}`, bob.id);
+    expect(after.body.data.amount).toBe(100);
+  });
+
+  it.skipIf(!isHono())('paidBy can move to another member', async () => {
+    const res = await http.put(`/api/expenses/${expenseId}`, bob.id, { paidBy: carol.id });
+    expect(res.status).toBe(200);
+    expect(res.body.data.paidBy).toBe(carol.id);
+    expect(res.body.data.payer.id).toBe(carol.id);
+  });
+
+  it.skipIf(!isHono())('paidBy must be a group member', async () => {
+    const res = await http.put(`/api/expenses/${expenseId}`, bob.id, { paidBy: dave.id });
+    expect(res.status).toBe(400);
+    const after = await http.get(`/api/expenses/${expenseId}`, bob.id);
+    expect(after.body.data.paidBy).toBe(bob.id);
+  });
+
+  it.skipIf(!isHono())('a non-payer non-admin cannot reassign paidBy', async () => {
+    const res = await http.put(`/api/expenses/${expenseId}`, carol.id, { paidBy: carol.id });
+    expect(res.status).toBe(403);
   });
 
   it('notes can be set to an empty string', async () => {

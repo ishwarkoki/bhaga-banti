@@ -22,6 +22,6 @@ describe('roadmap', () => {
     render(<RoadmapContent />);
     const planned = within(screen.getByTestId('roadmap-planned'));
     expect(planned.getAllByText('Coming soon')).toHaveLength(featuresByStatus().planned.length);
-    expect(planned.getByRole('heading', { name: 'Settle up with UPI' })).toBeInTheDocument();
+    expect(planned.getByRole('heading', { name: 'Password reset by email' })).toBeInTheDocument();
   });
 });

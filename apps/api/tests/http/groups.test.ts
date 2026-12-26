@@ -15,6 +15,7 @@ import {
   schema,
   settle,
   snap,
+  snapWithoutUpi,
   verbs,
   type Client,
   type ClientResponse,
@@ -181,7 +182,24 @@ describe('GET /api/groups/:id', () => {
     const groupId = await createGroup(api, alice.id, 'Alpha', [bob.id]);
     const res = await http.get(`/api/groups/${groupId}`, bob.id);
     expect(res.status).toBe(200);
-    expect(snap(res)).toMatchSnapshot();
+    expect(snapWithoutUpi(res)).toMatchSnapshot();
+  });
+
+  // FIXED in Hono: members expose their nullable upiId (needed for "Pay with UPI").
+  it.skipIf(!isHono())('members carry upiId (null when unset)', async () => {
+    const groupId = await createGroup(api, alice.id, 'Alpha', [bob.id]);
+    await getDb()
+      .update(schema.users)
+      .set({ upiId: 'bob@okhdfc' })
+      .where(eq(schema.users.id, bob.id));
+    const res = await http.get(`/api/groups/${groupId}`, alice.id);
+    const upi = Object.fromEntries(
+      res.body.data.members.map((m: { user: { id: string; upiId: string | null } }) => [
+        m.user.id,
+        m.user.upiId,
+      ]),
+    );
+    expect(upi).toEqual({ [alice.id]: null, [bob.id]: 'bob@okhdfc' });
   });
 
   it('403 for a non-member', async () => {

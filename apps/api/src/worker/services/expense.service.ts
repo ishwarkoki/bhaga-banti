@@ -47,14 +47,43 @@ function splitRows(expenseId: string, splits: SplitInput[]) {
   }));
 }
 
+/** Equal split in integer paise; the leftover paise go to the first people (like splitEqual). */
+function splitEqualPaise(expenseId: string, userIds: string[], totalPaise: number) {
+  const base = Math.floor(totalPaise / userIds.length);
+  const extra = totalPaise - base * userIds.length;
+  return userIds.map((userId, i) => ({
+    id: crypto.randomUUID(),
+    expenseId,
+    userId,
+    amountPaise: base + (i < extra ? 1 : 0),
+    percentageBp: null,
+    sharesHundredths: null,
+  }));
+}
+
 type SplitRow = {
+  id: string;
+  expenseId: string;
+  userId: string;
   amountPaise: number;
   percentageBp: number | null;
   sharesHundredths: number | null;
+  user: { id: string; name: string; email: string; image: string | null };
 };
 
+/** Wire shape of a split: explicit (not generic) so `hc` infers every field. */
+export interface PresentedSplit {
+  id: string;
+  expenseId: string;
+  userId: string;
+  amount: number;
+  percentage: number | null;
+  shares: number | null;
+  user: { id: string; name: string; email: string; image: string | null };
+}
+
 /** DB units (paise / bp / hundredths) -> wire numbers (rupees / percent / shares). */
-function presentSplit<T extends SplitRow>(split: T) {
+function presentSplit(split: SplitRow): PresentedSplit {
   const { amountPaise, percentageBp, sharesHundredths, ...rest } = split;
   return {
     ...rest,
@@ -79,8 +108,10 @@ function presentExpense<T extends { amountPaise: number; splits: SplitRow[] }>(e
  * - `shares` is persisted and `percentage: 0` is kept (Express dropped both)
  * - a split for an unknown user is 404 and nothing is written (Express: 500 + orphan expense)
  * - create/update write expense + splits atomically (D1 batch)
- * Still as Express: split users need not be members, an
- * amount-only update leaves stale splits.
+ * - update may change `splitType` and `paidBy` (payer must be a member). Changing the amount or
+ *   split type needs new `splits` (400 otherwise), except an amount-only edit of an equal split,
+ *   which recomputes equal splits (Express left stale splits). Splits are replaced atomically.
+ * Still as Express: split users need not be members.
  */
 export class ExpenseService {
   /** Returns the envelope plus what the route needs for the new-expense email. */
@@ -193,6 +224,7 @@ export class ExpenseService {
         groupId: expenses.groupId,
         paidBy: expenses.paidBy,
         amountPaise: expenses.amountPaise,
+        splitType: expenses.splitType,
       })
       .from(expenses)
       .where(eq(expenses.id, expenseId))
@@ -208,12 +240,40 @@ export class ExpenseService {
   static async updateExpense(expenseId: string, userId: string, input: UpdateExpenseInput) {
     const expense = await ExpenseService.assertCanModify(expenseId, userId, 'update');
 
+    const paidBy = input.paidBy ?? expense.paidBy;
+    if (paidBy !== expense.paidBy && !(await GroupService.getMembership(expense.groupId, paidBy))) {
+      throw new AppError(ERROR_MESSAGES.PAYER_NOT_MEMBER, 400);
+    }
+
     const amountPaise = input.amount === undefined ? undefined : toUnits(toPaise, input.amount);
-    const rows = input.splits ? splitRows(expenseId, input.splits) : undefined;
+    const newTotal = amountPaise ?? expense.amountPaise;
+    const splitType = input.splitType ?? expense.splitType;
+    const typeChanged = splitType !== expense.splitType;
+    const amountChanged = newTotal !== expense.amountPaise;
+
+    let rows = input.splits ? splitRows(expenseId, input.splits) : undefined;
+    if (!rows && (typeChanged || amountChanged)) {
+      // An amount-only edit of an equal split re-divides among the same people; any other
+      // change cannot be derived, so the client must send the new splits.
+      if (typeChanged || splitType !== 'equal') {
+        throw new AppError(ERROR_MESSAGES.SPLITS_REQUIRED, 400);
+      }
+      const existing = await db
+        .select({ userId: expenseSplits.userId })
+        .from(expenseSplits)
+        .where(eq(expenseSplits.expenseId, expenseId))
+        .orderBy(sql`rowid`);
+      if (existing.length === 0) throw new AppError(ERROR_MESSAGES.SPLITS_REQUIRED, 400);
+      rows = splitEqualPaise(
+        expenseId,
+        existing.map((s) => s.userId),
+        newTotal,
+      );
+    }
     if (rows) {
       assertSplitsMatch(
         rows.map((r) => r.amountPaise),
-        amountPaise ?? expense.amountPaise,
+        newTotal,
       );
       await ExpenseService.assertUsersExist(rows.map((r) => r.userId));
     }
@@ -226,6 +286,8 @@ export class ExpenseService {
         ...(input.category && { category: input.category }),
         ...(input.expenseDate && { expenseDate: input.expenseDate }),
         ...(input.notes !== undefined && { notes: input.notes }),
+        paidBy,
+        splitType,
         updatedAt: new Date(),
       })
       .where(eq(expenses.id, expenseId));

@@ -77,7 +77,11 @@ export class GroupService {
     const group = await db.query.groups.findFirst({
       where: eq(groups.id, groupId),
       with: {
-        members: { ...byInsertion, with: { user: { columns: userColumns } } },
+        // FIXED in Hono: members carry `upiId` (nullable) so the web can build "Pay with UPI".
+        members: {
+          ...byInsertion,
+          with: { user: { columns: { ...userColumns, upiId: true } } },
+        },
         creator: { columns: userColumns },
       },
     });

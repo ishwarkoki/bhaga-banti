@@ -100,6 +100,16 @@ export class BalanceService {
     };
   }
 
+  private static async upiIds(userIds: string[]) {
+    const ids = [...new Set(userIds)];
+    if (ids.length === 0) return new Map<string, string | null>();
+    const rows = await db
+      .select({ id: users.id, upiId: users.upiId })
+      .from(users)
+      .where(inArray(users.id, ids));
+    return new Map(rows.map((r) => [r.id, r.upiId]));
+  }
+
   static async getSimplifiedDebts(groupId: string, userId: string) {
     const { data } = await BalanceService.getGroupBalances(groupId, userId);
     const paiseBalances = await BalanceService.computeBalances(groupId);
@@ -111,14 +121,27 @@ export class BalanceService {
         userImage: b.image,
         amountPaise: b.net,
       })),
-    ).map(({ amountPaise, ...t }) => ({ ...t, amount: fromPaise(amountPaise) }));
+    );
+    // FIXED in Hono: payers/payees carry `upiId` (nullable) for the "Pay with UPI" link.
+    const upiById = await BalanceService.upiIds(
+      simplified.flatMap((t) => [t.from.userId, t.to.userId]),
+    );
+    const withUpi = <P extends { userId: string }>(p: P) => ({
+      ...p,
+      upiId: upiById.get(p.userId) ?? null,
+    });
+    const debts = simplified.map(({ amountPaise, from, to }) => ({
+      from: withUpi(from),
+      to: withUpi(to),
+      amount: fromPaise(amountPaise),
+    }));
     return {
       success: true as const,
       data: {
         group: data.group,
         originalBalances: data.balances,
-        simplifiedDebts: simplified,
-        totalTransactions: simplified.length,
+        simplifiedDebts: debts,
+        totalTransactions: debts.length,
       },
     };
   }

@@ -6,7 +6,7 @@ import { SettleUp } from './settle-up';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const person = (id: string, name: string, upiId?: string) => ({
+const person = (id: string, name: string, upiId: string | null = null) => ({
   id,
   userId: id,
   name,
