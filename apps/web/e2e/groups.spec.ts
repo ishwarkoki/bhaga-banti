@@ -61,7 +61,7 @@ async function mockApi(page: Page) {
     if (pathname === `/api/groups/${GROUP_ID}/simplify`) {
       return json(route, {
         group: { id: GROUP_ID, name: 'Puri trip', currency: 'INR' },
-        balances: [],
+        originalBalances: [],
         simplifiedDebts: [],
         totalTransactions: 0,
       });
@@ -139,6 +139,14 @@ test('create a group and add an exact-split expense', async ({ page }) => {
   await sheet.getByRole('button', { name: /^Add expense/ }).click();
 
   await expect(page.getByRole('button', { name: /Dinner at Dalma/ })).toBeVisible();
+  // Playwright's request routing does not intercept download navigations, so the mocked
+  // CSV headers never reach the browser here; the attachment filename is covered by the
+  // API HTTP tests. This checks the link kicks off a download to the export endpoint.
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Export CSV' }).click(),
+  ]);
+  expect(download.url()).toContain(`/api/groups/${GROUP_ID}/export`);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

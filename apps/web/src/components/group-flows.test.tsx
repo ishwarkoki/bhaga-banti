@@ -193,6 +193,20 @@ describe('group detail', () => {
     expect(await screen.findByText('You get back')).toBeInTheDocument();
   });
 
+  it('offers a CSV export download for the group', async () => {
+    renderApp(`/groups/${G1}`);
+    const link = await screen.findByRole('link', { name: 'Export CSV' });
+    expect(link).toHaveAttribute('href', `/api/groups/${G1}/export`);
+    expect(link).toHaveAttribute('download');
+  });
+
+  it('hides the export link when the group has no expenses', async () => {
+    expenses = [];
+    renderApp(`/groups/${G1}`);
+    expect(await screen.findByText('No expenses in this group')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Export CSV' })).not.toBeInTheDocument();
+  });
+
   it('shows expenses with tabs, and lets the payer delete one', async () => {
     renderApp(`/groups/${G1}`);
     const ev = userEvent.setup();

@@ -38,7 +38,7 @@ export type RequestOptions = {
   body?: unknown;
 };
 
-export type ClientResponse = { status: number; body: any };
+export type ClientResponse = { status: number; body: any; headers: Headers };
 
 export type Client = {
   request(opts: RequestOptions): Promise<ClientResponse>;
@@ -109,7 +109,7 @@ export async function createClient(): Promise<Client> {
       } catch {
         parsed = { text };
       }
-      return { status: res.status, body: parsed };
+      return { status: res.status, body: parsed, headers: res.headers };
     },
   };
 }

@@ -62,6 +62,13 @@ export const FEATURES: readonly Feature[] = [
     ],
   },
   {
+    id: 'export',
+    label: 'Export',
+    description: 'Download a group’s expenses as a spreadsheet.',
+    status: 'live',
+    apiRoutes: ['GET /api/groups/:groupId/export'],
+  },
+  {
     id: 'members',
     label: 'Group members',
     description: 'Add and remove people, with admins who can manage the group.',
@@ -158,13 +165,6 @@ export const FEATURES: readonly Feature[] = [
     id: 'multi-currency',
     label: 'Multiple currencies',
     description: 'Add expenses in other currencies for trips abroad.',
-    status: 'planned',
-    apiRoutes: [],
-  },
-  {
-    id: 'export',
-    label: 'Export',
-    description: 'Download a group’s expenses as a spreadsheet.',
     status: 'planned',
     apiRoutes: [],
   },
