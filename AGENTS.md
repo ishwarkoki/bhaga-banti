@@ -1,365 +1,110 @@
 # AGENTS.md
 
-## Purpose
-
-This repository is a TypeScript backend for `Bhaga-Banti`, a Splitwise-style expense sharing service with Better Auth, Express-style controllers, Drizzle ORM, PostgreSQL, email notifications, and Swagger annotations.
-
-This file is for coding agents and contributors who need to work safely inside the repo without guessing about structure or wiring.
-
-## Current State At A Glance
-
-- The codebase contains domain logic for groups, expenses, balances, invites, settlements, auth, email, and DB schema.
-- The checked-in repository does **not** currently include `src/app.ts`, even though `package.json` references it in `dev` and `start`.
-- There is **no checked-in route registration layer** under `src/routes`; the folder exists but is empty.
-- Controllers exist for:
-  - groups
-  - expenses
-  - balances
-- Services exist for:
-  - groups
-  - expenses
-  - balances
-  - invites
-  - settlements
-  - email
-- Swagger annotations are attached directly to controllers.
-- Better Auth is configured, but the HTTP auth mount point is not visible in this snapshot because the app entrypoint is missing.
-
-## High-Confidence Architecture
-
-Request flow is intended to look like this:
-
-1. Express app entrypoint mounts middleware and routes.
-2. Route handlers call controller methods.
-3. Controllers validate request data with Zod and authorize against `req.user`.
-4. Services contain most business logic and DB access.
-5. Drizzle schema modules define the PostgreSQL tables and relations.
-6. Shared helpers live under `src/utils`.
-
-Relevant directories:
-
-- `src/controllers`
-  - HTTP-facing handler layer
-  - Swagger docs live here
-- `src/services`
-  - business logic and DB orchestration
-- `src/config`
-  - auth, database, email, swagger
-- `src/middleware`
-  - auth, errors, validation, rate limiting
-- `src/utils`
-  - Node-only helpers (`helpers.ts`)
-
-Monorepo layout (pnpm workspace; the API lives in `apps/api`, package `@bhaga/api`). Internal packages have no build step; their `exports` point at `.ts` source:
-
-- `packages/db` (`@bhaga/db`): Drizzle schema (`src/schema`), `drizzle.config.ts`, and the `db:*` scripts (root `pnpm db:*` passes through)
-- `packages/shared` (`@bhaga/shared`): runtime-agnostic Zod validators, constants, calculations; import via `@bhaga/shared/validators` etc. No `node:` or `process.env`
-- `packages/config` (`@bhaga/config`): `tsconfig.base.json` and `eslint.base.mjs`
-
-Paths below that start with `src/` are relative to `apps/api`, except where noted. Schema and validators/constants/calculations paths mentioned later now live in the packages above. Note `app.ts` and `src/routes` exist now.
-
-## What Is Actually Public Today
-
-From the checked-in code, the public API surface that is clearly implemented is the controller layer:
-
-- `src/controllers/groups.controller.ts`
-- `src/controllers/expenses.controller.ts`
-- `src/controllers/balances.controller.ts`
-
-Those files define the intended HTTP endpoints. However, because route registration and `src/app.ts` are missing, you should treat them as the **intended exposed API**, not guaranteed running endpoints in the current snapshot.
-
-Service-only features that are implemented but not exposed by checked-in controllers:
-
-- invitation lifecycle
-- settlement lifecycle
-- email notifications
-
-## Main Domain Model
-
-Core entities:
-
-- `users`
-  - app users with Better Auth-aligned fields plus `phone`, `preferredLanguage`, `timezone`, `upiId`
-- `groups`
-  - expense-sharing container
-- `groupMembers`
-  - membership with `admin` or `member` role
-- `expenses`
-  - a payment made in a group
-- `expenseSplits`
-  - per-user share of an expense
-- `settlements`
-  - money paid from one member to another to settle balances
-- `invitations`
-  - tokenized group invite flow
-
-## Important Structural Hazards
-
-### 1. Missing runtime entrypoint
-
-`package.json` references `src/app.ts`, but that file is absent. Any task involving booting the server, route wiring, Better Auth mounting, Swagger UI mounting, or middleware order will need either:
-
-- a newly created `src/app.ts`, or
-- confirmation that the file exists elsewhere and was omitted from this snapshot
-
-### 2. Empty `src/routes`
-
-Swagger is configured to scan `./src/routes/*.ts` and `./src/controllers/*.ts`, but route files are not present. If you add routing, keep docs synchronized with controllers and mount points.
-
-### 3. Duplicate / conflicting schema definitions
-
-There are overlapping schema definitions across multiple files:
-
-- `src/db/schema/groups.ts` defines both `groups` and `groupMembers`
-- `src/db/schema/groupMembers.ts` also defines `groupMembers`
-- `src/db/schema/expenses.ts` defines both `expenses` and `expenseSplits`
-- `src/db/schema/expenseSplits.ts` also defines `expenseSplits`
-
-These are not identical:
-
-- table names differ in places
-- id lengths differ (`36` vs `255`)
-- timestamps differ (`withTimezone` vs not)
-- one version includes extra fields like `shares`
-
-Before changing DB logic, first determine which table definitions are meant to be canonical. Do not casually update only one side of a duplicated schema.
-
-### 4. Mixed import style in schema files
-
-Some schema files import siblings with `.js`, others without extensions. Because the project uses ESM (`"type": "module"`), be cautious when normalizing imports.
-
-### 5. Service/controller exposure mismatch
-
-`InviteService` and `SettlementService` appear production-intended, but there are no checked-in controllers or routes exposing them. If you implement new API endpoints, prefer matching the existing controller style.
-
-## Conventions Already In Use
-
-### Validation
-
-- Zod lives in `src/utils/validators.ts`
-- Controllers mostly call `schema.parse(...)` inline
-- Validation middleware exists in `src/middleware/validation.ts`, but current controllers do not rely on it much
-
-### Error handling
-
-- Use `AppError` from `src/middleware/error.ts`
-- Wrap async controllers with `asyncHandler`
-- Errors return JSON with `success: false`
-- Messages are often bilingual English + Odia
-
-### Auth
-
-- `requireAuth` resolves Better Auth session and populates:
-  - `req.user`
-  - `req.session`
-- Controller methods usually still guard `if (!req.user)` explicitly
-
-### Response shape
-
-Most success responses follow:
-
-```json
-{
-  "success": true,
-  "data": {},
-  "message": "optional"
-}
-```
-
-Pagination responses usually return:
-
-```json
-{
-  "success": true,
-  "data": {
-    "items_or_domain_key": [],
-    "pagination": {
-      "page": 1,
-      "limit": 20,
-      "total": 0,
-      "totalPages": 0
-    }
-  }
-}
-```
-
-### Authorization pattern
-
-The recurring service checks are:
-
-- membership check through `GroupService.isGroupMember`
-- admin check via `groupMembers.role === 'admin'`
-- payer-or-admin check for editing/deleting expenses
-
-### Amounts on the wire (whole API, Hono worker)
-
-Decided in Step 3; applies to every domain from expenses onward:
-
-- Amounts are JSON **numbers in rupees with at most 2 decimals** (e.g. `199.99`), in
-  requests and responses. Never strings, never paise.
-- The D1 schema stores integer paise (`amountPaise`), basis points (`percentageBp`) and
-  hundredths of a share (`sharesHundredths`). Convert **only at the service boundary**
-  with `@bhaga/shared/money`: `toPaise`/`fromPaise`,
-  `percentToBasisPoints`/`basisPointsToPercent`, `sharesToHundredths`/`hundredthsToShares`
-  (exact integer math; they throw `RangeError` on more than 2 decimals).
-- Percentages are numbers like `33.33`; shares are numbers like `1.5`.
-- Do all arithmetic (splits, balances, rounding) in integer paise.
-- Express keeps its old string amounts until it is deleted; the http tests flip these
-  assertions per target (`isHono()`).
-
-### Express -> Hono port
-
-Domains are ported one at a time to `apps/api/src/worker`. Follow
-`apps/api/src/worker/PORTING.md` exactly. Ported so far: see `PORTED_DOMAINS` in
-`apps/api/tests/http/ported.ts`.
-
-## File Guide
-
-### Controllers
-
-- [src/controllers/groups.controller.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/controllers/groups.controller.ts)
-  - create, list, read, update, delete groups
-  - list/add/remove members
-- [src/controllers/expenses.controller.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/controllers/expenses.controller.ts)
-  - create, list, read, update, delete expenses
-- [src/controllers/balances.controller.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/controllers/balances.controller.ts)
-  - group balances, simplified debts, user total balance
-
-### Services
-
-- [src/services/group.service.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/services/group.service.ts)
-  - group CRUD and membership checks
-- [src/services/expense.service.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/services/expense.service.ts)
-  - expense CRUD, split validation, balance calculation
-- [src/services/balance.service.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/services/balance.service.ts)
-  - balance projection and debt simplification
-- [src/services/invite.service.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/services/invite.service.ts)
-  - invite creation, validation, acceptance, revocation
-- [src/services/settlement.service.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/services/settlement.service.ts)
-  - settlement creation, listing, deletion
-- [src/services/email.service.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/services/email.service.ts)
-  - notification fan-out
-
-### Infrastructure
-
-- [src/config/auth.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/config/auth.ts)
-  - Better Auth setup with Google OAuth
-- [src/config/database.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/config/database.ts)
-  - Drizzle + Postgres pool
-- [src/config/email.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/config/email.ts)
-  - Nodemailer transport and templates
-- [src/config/swagger.ts](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/src/config/swagger.ts)
-  - OpenAPI base spec and shared schemas
-
-## Environment Expectations
-
-The repo expects at least:
-
-- `PORT`
-- `NODE_ENV`
-- `DATABASE_URL`
-- `BETTER_AUTH_SECRET`
-- `BETTER_AUTH_URL`
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
-- `EMAIL_HOST`
-- `EMAIL_PORT`
-- `EMAIL_USER`
-- `EMAIL_PASS`
-- `FRONTEND_URL`
-
-Reference file:
-
-- [.env.example](/Users/iswarkokkili/Desktop/Projects/bhaga-banti/.env.example)
+Guide for coding agents and contributors working in `Bhaga-Banti`, a Splitwise-style expense sharing app for India (rupees, UPI settle-up, English + Odia).
+
+## Monorepo map
+
+pnpm 12 workspace (`pnpm@12.28.0`, Node >= 22). Internal packages have no build step; their `exports` point at `.ts` source.
+
+- `apps/api` (`@bhaga/api`): Hono API on Cloudflare Workers, D1 (SQLite) via Drizzle, Better Auth for sessions.
+  - `src/index.ts` is the Worker entry and exports `AppType` (used by the web client).
+  - `src/routes/*` (groups, expenses, balances, settlements, invites, users), `src/services/*` (business logic and DB access), `src/middleware.ts` (`requireAuth`, `rateLimit`), `src/errors.ts` (`AppError`, `onError`), `src/auth.ts`, `src/email.ts`, `src/openapi.ts`, `src/env.ts` (bindings).
+  - `migrations/` holds the Drizzle-generated D1 SQL. `wrangler.jsonc` declares vars, the D1 binding, and rate limiters.
+  - `tests/` has the HTTP tests (`tests/http`) and the Worker tests (`tests/worker`), both run inside workerd.
+- `apps/web` (`@bhaga/web`): Vite + React SPA (TanStack Router and Query, Tailwind v4, Radix, PWA). Served by its own Worker (`worker.ts`) as static assets; `/api/*` is forwarded over the `API` service binding to the API Worker, so the browser sees one origin (no CORS, first-party cookies). Design notes in `apps/web/DESIGN.md`.
+- `packages/db` (`@bhaga/db`): the Drizzle D1 schema and drizzle-kit config.
+- `packages/shared` (`@bhaga/shared`): runtime-agnostic Zod validators, constants, calculations, `money`, and the feature registry (`features`). Import via `@bhaga/shared/validators` etc. No `node:` imports or `process.env`.
+- `packages/config` (`@bhaga/config`): `tsconfig.base.json` and `eslint.base.mjs`.
+
+Paths below that start with `src/` are relative to `apps/api` unless stated.
 
 ## Commands
 
-From `package.json`:
+From the repo root:
 
-- `pnpm dev`
-- `pnpm build`
-- `pnpm start`
-- `pnpm lint`
-- `pnpm db:generate`
-- `pnpm db:migrate`
-- `pnpm db:push`
-- `pnpm db:studio`
-- `pnpm auth:generate`
-- `pnpm auth:migrate`
+- `pnpm install` (use pnpm 12.28.0; see `packageManager`)
+- `pnpm dev`: API Worker on `:8787` (`wrangler dev`). `pnpm dev:web`: Vite on `:5173`, proxying `/api` to `:8787` (override with `API_ORIGIN`).
+- `pnpm check`: typecheck, lint, prettier check, tests, build. Run it before reporting work done; CI runs the same.
+- `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm format`
+- `pnpm e2e`: Playwright against `vite preview` (build the web app first).
+- D1 migrations:
+  - local: `pnpm --filter @bhaga/api db:migrate:local`
+  - remote: `pnpm --filter @bhaga/api exec wrangler d1 migrations apply DB --remote`
+  - generate from the schema: `pnpm --filter @bhaga/db db:generate` (writes SQL into `apps/api/migrations`); commit the result.
+- API tests: `pnpm --filter @bhaga/api test` runs every vitest project. Narrower: `test:worker` (Worker pool: Better Auth, D1, rate limit, OpenAPI, feature drift) and the HTTP project(s) (`test:http`/`test:hono`). The `worker` and HTTP projects run in workerd with a local D1 and the migrations applied.
+- Web unit tests: `pnpm --filter @bhaga/web test`.
 
-Note: `dev` and `start` currently depend on the missing `src/app.ts`.
+Local secrets live in `apps/api/.dev.vars` (gitignored; copy `.dev.vars.example`). The web Worker needs no variables.
 
-## Working Rules For Agents
+## Conventions
 
-### When changing API behavior
+### Response envelopes
 
-- Update the controller Swagger block and the README API docs together.
-- Keep response envelopes consistent.
-- Preserve auth checks and role checks unless the task explicitly changes authorization.
+- Success: `{ "success": true, "data": {}, "message": "optional" }`.
+- Pagination: `data: { <items_key>: [], pagination: { page, limit, total, totalPages } }`.
+- Errors: `{ "success": false, "error": "...", "message": "..." }`, produced centrally by `onError` in `src/errors.ts`. Zod errors become 400 "Validation Error".
 
-### When changing DB schema
+### Errors and messages
 
-- Inspect **all** schema files under `src/db/schema` first.
-- Decide whether you are consolidating duplicate schemas or only updating the canonical one.
-- If you cannot confidently determine canonical ownership, stop and document the ambiguity in your change notes.
+- Throw `AppError(message, statusCode)` from `src/errors.ts`; never build error responses by hand.
+- User-facing messages are bilingual: English then Odia (e.g. `Something went wrong / କିଛି ଭୁଲ ହୋଇଗଲା`). Reuse `ERROR_MESSAGES` from `@bhaga/shared/constants` where one exists.
 
-### When adding routes
+### Auth and authorization
 
-- Prefer a dedicated route module per domain in `src/routes`
-- Mount `requireAuth` at route level where possible
-- Keep controllers thin and services stateful/business-oriented
+- Better Auth is the source of truth for sessions and is mounted under `/api/auth/*`. `requireAuth` (in `src/middleware.ts`) resolves the session and sets `user`/`session` on the Hono context. Mount it at route level.
+- Group access goes through `GroupService.assertAccess(groupId, userId, { admin?, message? })`: it throws 404 if the group does not exist, then 403 if the user is not a member (or not an admin when `admin: true`). Keep that order so existence is checked before membership.
+- Expense edit/delete is payer-or-admin.
 
-### When touching auth
+### Validation
 
-- Preserve Better Auth as the source of truth for session resolution.
-- Be careful with cookie names and mounted auth base path.
-- Document any mounted auth endpoints in `README.md`.
+- Zod schemas live in `@bhaga/shared/validators` and are shared by API and web. Use `@hono/zod-validator` (or `schema.parse`) at the route.
 
-### When touching balances
+### Services and routes
 
-- The business-critical logic lives in:
-  - `ExpenseService.calculateGroupBalances`
-  - `BalanceService.getGroupBalances`
-  - `BalanceService.getSimplifiedDebts`
-  - `src/utils/calculations.ts`
-- Re-check rounding behavior and settlement adjustments after any change.
+- Routes stay thin: parse, authorize, call a service, return the envelope. Services own business logic and DB access.
+- Emails are best-effort and never awaited in the handler: `c.executionCtx.waitUntil(sendEmail(c.env, template))`. Without `RESEND_API_KEY` emails are logged instead.
+- Rate limiting uses Workers Rate Limiting bindings (`RATE_LIMIT_GENERAL`, `_AUTH`, `_INVITE`); they are optional so tests run without them.
 
-### When touching notifications
+### Amounts on the wire (whole API)
 
-- Email sending is best-effort in several flows and often intentionally not awaited.
-- Preserve non-blocking behavior unless the task explicitly requires stronger delivery guarantees.
+- Amounts are JSON **numbers in rupees with at most 2 decimals** (e.g. `199.99`), in requests and responses. Never strings, never paise.
+- The D1 schema stores integer paise (`amountPaise`), basis points (`percentageBp`) and hundredths of a share (`sharesHundredths`). Convert **only at the service boundary** with `@bhaga/shared/money`: `toPaise`/`fromPaise`, `percentToBasisPoints`/`basisPointsToPercent`, `sharesToHundredths`/`hundredthsToShares` (exact integer math; they throw `RangeError` on more than 2 decimals).
+- Percentages are numbers like `33.33`; shares are numbers like `1.5`.
+- Do all arithmetic (splits, balances, rounding) in integer paise.
+- Balance-critical code: `ExpenseService`, `BalanceService` (`getGroupBalances`, `getSimplifiedDebts`), `SettlementService`, and `@bhaga/shared/calculations`. Re-check rounding and settlement adjustments after any change.
 
-## Known Gaps To Keep In Mind
+### Feature registry
 
-- Missing application entrypoint
-- Missing route registration
-- Missing controller exposure for invites and settlements
-- No checked-in tests
-- Duplicate schema definitions increase migration risk
-- Swagger likely cannot represent the true live API until route mounting exists
+`packages/shared/src/features.ts` lists every feature with a status (`live`, `beta`, `planned`) and its `apiRoutes`. The web roadmap page and nav render from it (planned items show "Coming soon", never dead links). A worker test (`tests/worker/feature-registry.test.ts`) fails if a live/beta feature's routes are not registered, or if a registered route belongs to no feature.
 
-## Recommended Next Steps For Future Agents
+## Add a feature end to end
 
-If the user asks for productization or completion work, the safest order is:
+1. **Schema**: edit the Drizzle D1 schema in `packages/db/src`. Money columns are integer paise.
+2. **Migration**: `pnpm --filter @bhaga/db db:generate`, review the SQL in `apps/api/migrations`, apply locally with `pnpm --filter @bhaga/api db:migrate:local`, commit it.
+3. **Shared validator/contract**: add Zod schemas to `packages/shared/src/validators.ts` (and constants/calculations if needed).
+4. **API**: add the route in `apps/api/src/routes/<domain>.ts` and logic in `src/services/<domain>.service.ts`; wire it in `src/index.ts` if it is a new router. Follow the conventions above. Add an entry to `OPS` in `src/openapi.ts` (summary, tag, request schemas, `returns`) so `/api-docs` is accurate; routes are listed automatically, but without metadata they get a generic summary.
+5. **Web**: add the screen under `apps/web/src/routes` and call the API through the typed client `api` (`hc<AppType>` in `apps/web/src/lib/api.ts`); put queries/mutations in `src/lib/queries.ts`/`mutations.ts`. Follow the UI design rule below.
+6. **Registry**: add or update the entry in `packages/shared/src/features.ts` (status and `apiRoutes`).
+7. **Tests**: HTTP tests in `apps/api/tests/http`, Worker/drift tests in `apps/api/tests/worker` (the feature-registry and OpenAPI tests will catch missing registrations), web unit tests next to the code (vitest + Testing Library), and a Playwright spec in `apps/web/e2e` for user-visible flows.
+8. Run `pnpm check` (and `pnpm e2e` for UI flows). Update `README.md` if setup, env vars, or the deploy process changed.
 
-1. Reconstruct `src/app.ts`
-2. Add route modules under `src/routes`
-3. Decide canonical schema files and remove duplication
-4. Expose invite and settlement APIs if intended
-5. Add smoke tests for auth, groups, expenses, balances
-6. Verify Swagger UI matches mounted routes
+## Environment
 
-## Documentation Source Of Truth
+API Worker bindings (declared in `src/env.ts`, `wrangler.jsonc`):
 
-Use the code as source of truth in this priority order:
+- vars: `ENVIRONMENT`, `BETTER_AUTH_URL`, `FRONTEND_URL`
+- secrets: `BETTER_AUTH_SECRET`; optional `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` (both or neither), `RESEND_API_KEY`, `EMAIL_FROM`
+- bindings: `DB` (D1), `RATE_LIMIT_GENERAL`, `RATE_LIMIT_AUTH`, `RATE_LIMIT_INVITE`
 
-1. controllers for intended HTTP behavior
-2. services for actual domain rules
-3. validators for input contracts
-4. schema files for persistence model, with duplication caveat
-5. swagger config for shared OpenAPI component shapes
+Local values go in `apps/api/.dev.vars`; deployed secrets are set with `wrangler secret put`. See README for deploy.
 
-If any of those disagree, document the disagreement instead of silently picking one.
+## Working rules
+
+- Keep response envelopes consistent; preserve auth and role checks unless the task explicitly changes authorization.
+- Keep controllers/routes thin and services business-oriented.
+- Keep `/api-docs` (OpenAPI via Scalar) in sync by updating `src/openapi.ts` with any API change.
+- Do not add `node:` imports or `process.env` to `packages/shared`. The API Worker uses `nodejs_compat` only for Better Auth and `AsyncLocalStorage`.
+- Preserve non-blocking email behaviour unless a task requires stronger delivery guarantees.
 
 ## Model routing for agents
 
