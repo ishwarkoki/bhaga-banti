@@ -41,7 +41,26 @@ export function AuthLayout({
       <main className="flex flex-1 items-start justify-center px-4 py-8 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-8 md:items-center md:py-12">
         <div className="flex w-full max-w-sm flex-col gap-6">
           {children}
-          <div className="text-center text-kajal-muted">{footer}</div>
+          <div className="text-center text-kajal-muted">
+            <div>{footer}</div>
+            <p className="mt-3 text-sm">
+              {t('legalAgreeStart')}
+              <a
+                href="/terms.html"
+                className="font-semibold text-kajal underline decoration-haldi decoration-2 underline-offset-4"
+              >
+                {t('legalTerms')}
+              </a>
+              {t('legalAnd')}
+              <a
+                href="/privacy.html"
+                className="font-semibold text-kajal underline decoration-haldi decoration-2 underline-offset-4"
+              >
+                {t('legalPrivacy')}
+              </a>
+              {t('legalAgreeEnd')}
+            </p>
+          </div>
         </div>
       </main>
     </div>

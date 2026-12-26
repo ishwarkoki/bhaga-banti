@@ -66,7 +66,7 @@ Required GitHub repository secrets:
   - Email goes out through **Cloudflare Email Service** (the `send_email` binding `EMAIL` in `apps/api/wrangler.jsonc`; no API key). Onboard your sending domain in the dashboard (Email Service → Email Sending; it adds SPF/DKIM/DMARC records) and use an address on it as `EMAIL_FROM`. Sending to arbitrary recipients (invites, notifications) needs the **Workers Paid** plan; on Free, only verified addresses in your account receive mail. If a Cloudflare send fails and `RESEND_API_KEY` is set, Resend is used instead; with neither, emails are only logged.
 - Keep the rate-limit `namespace_id`s in `apps/api/wrangler.jsonc` unique within your Cloudflare account.
 - Deploy the API Worker before the web Worker: the web Worker's `API` service binding targets `bhaga-banti-api`, which must exist.
-- Google sign-in: add `https://bhagabanti.ishwarkokkili.com/api/auth/callback/google` as an authorized redirect URI.
+- Google sign-in: add `https://bhagabanti.ishwarkokkili.com/api/auth/callback/google` as an authorized redirect URI. The privacy policy and terms of service are served as static pages at `/privacy.html` and `/terms.html` (used in the Google OAuth consent screen).
 
 ## License
 
