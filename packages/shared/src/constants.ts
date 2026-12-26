@@ -101,6 +101,14 @@ export const ERROR_MESSAGES = {
     'Splits are required when the amount or split type changes / ପରିମାଣ କିମ୍ବା ବାଣ୍ଟିବା ପ୍ରକାର ବଦଳିଲେ ବାଣ୍ଟିବା ଆବଶ୍ୟକ',
   PAYER_NOT_MEMBER: 'The payer must be a group member / ଦେଇଥିବା ବ୍ୟକ୍ତି ଗ୍ରୁପ୍ ର ସଦସ୍ୟ ହେବା ଆବଶ୍ୟକ',
 
+  // Recurring expenses
+  RECURRING_NOT_FOUND: 'Recurring expense not found / ପୁନରାବୃତ୍ତ ଖର୍ଚ୍ଚ ମିଳୁନାହିଁ',
+  RECURRING_FORBIDDEN:
+    'Only the creator or an admin can change this recurring expense / କେବଳ ସୃଷ୍ଟିକର୍ତ୍ତା କିମ୍ବା ଆଡମିନ୍ ଏହି ପୁନରାବୃତ୍ତ ଖର୍ଚ୍ଚ ବଦଳାଇପାରିବେ',
+  INVALID_END_DATE:
+    'End date must be on or after the start date / ଶେଷ ତାରିଖ ଆରମ୍ଭ ତାରିଖ ପରେ ହେବା ଆବଶ୍ୟକ',
+  INVALID_DATE: 'Enter a date as YYYY-MM-DD / ତାରିଖ YYYY-MM-DD ରୂପରେ ଦିଅନ୍ତୁ',
+
   // Settlements
   INVALID_SETTLEMENT: 'Invalid settlement / ଅବୈଧ ନିଷ୍ପତ୍ତି',
   CANNOT_SETTLE_SELF: 'Cannot settle with yourself / ନିଜ ସହିତ ନିଷ୍ପତ୍ତି କରିପାରିବେ ନାହିଁ',
@@ -121,5 +129,10 @@ export const SUCCESS_MESSAGES = {
   SETTLEMENT_RECORDED: 'Settlement recorded successfully / ନିଷ୍ପତ୍ତି ସଫଳତାର ସହ ରେକର୍ଡ ହେଲା',
   INVITE_SENT: 'Invitation sent successfully / ଆମନ୍ତ୍ରଣ ସଫଳତାର ସହ ପଠାଗଲା',
   INVITE_REVOKED: 'Invite revoked successfully / ଆମନ୍ତ୍ରଣ ସଫଳତାର ସହ ବାତିଲ୍ ହେଲା',
+  RECURRING_CREATED: 'Recurring expense created / ପୁନରାବୃତ୍ତ ଖର୍ଚ୍ଚ ସୃଷ୍ଟି ହେଲା',
+  RECURRING_UPDATED: 'Recurring expense updated / ପୁନରାବୃତ୍ତ ଖର୍ଚ୍ଚ ଅପଡେଟ୍ ହେଲା',
+  RECURRING_PAUSED: 'Recurring expense paused / ପୁନରାବୃତ୍ତ ଖର୍ଚ୍ଚ ବିରତ ହେଲା',
+  RECURRING_RESUMED: 'Recurring expense resumed / ପୁନରାବୃତ୍ତ ଖର୍ଚ୍ଚ ପୁଣି ଆରମ୍ଭ ହେଲା',
+  RECURRING_DELETED: 'Recurring expense deleted / ପୁନରାବୃତ୍ତ ଖର୍ଚ୍ଚ ବିଲୋପ ହେଲା',
   JOINED_GROUP: 'Joined group successfully / ଗ୍ରୁପ୍ ସଫଳତାର ସହ ଯୋଗଦାନ କଲେ',
 };

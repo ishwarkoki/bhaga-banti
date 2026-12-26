@@ -4,12 +4,14 @@ import {
   createExpenseSchema,
   createGroupSchema,
   createInviteSchema,
+  createRecurringExpenseSchema,
   createSettlementSchema,
   groupListQuerySchema,
   paginationSchema,
   updateExpenseSchema,
   updateGroupSchema,
   updateProfileSchema,
+  updateRecurringExpenseSchema,
 } from '@bhaga/shared/validators';
 
 /**
@@ -69,6 +71,39 @@ const OPS: Record<string, Op> = {
     body: addMemberByIdSchema,
   },
   'DELETE /api/groups/:id/members/:userId': { summary: 'Remove a member', tag: 'Groups' },
+
+  'GET /api/groups/:groupId/recurring': {
+    summary: "List a group's recurring expenses (members)",
+    tag: 'Recurring',
+    returns: '{ recurring: RecurringExpense[] }',
+  },
+  'POST /api/groups/:groupId/recurring': {
+    summary:
+      "Create a recurring expense (payer is the caller; creates today's expense if it starts today)",
+    tag: 'Recurring',
+    body: createRecurringExpenseSchema,
+    returns: 'RecurringExpense',
+  },
+  'PUT /api/groups/:groupId/recurring/:id': {
+    summary: 'Update a recurring expense (creator or admin; frequency and start date are fixed)',
+    tag: 'Recurring',
+    body: updateRecurringExpenseSchema,
+    returns: 'RecurringExpense',
+  },
+  'DELETE /api/groups/:groupId/recurring/:id': {
+    summary: 'Delete a recurring expense (creator or admin; generated expenses stay)',
+    tag: 'Recurring',
+  },
+  'POST /api/groups/:groupId/recurring/:id/pause': {
+    summary: 'Pause a recurring expense (creator or admin)',
+    tag: 'Recurring',
+    returns: 'RecurringExpense',
+  },
+  'DELETE /api/groups/:groupId/recurring/:id/pause': {
+    summary: 'Resume a recurring expense, skipping the paused period (creator or admin)',
+    tag: 'Recurring',
+    returns: 'RecurringExpense',
+  },
 
   'POST /api/expenses': {
     summary: 'Create an expense',

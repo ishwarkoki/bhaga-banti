@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { hc, type InferRequestType } from 'hono/client';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import app, { type AppType } from '../../src/index.js';
+import { app, type AppType } from '../../src/index.js';
 
 // The web app consumes `AppType` through `hc`; this guards that domain routes stay inferable.
 const client = hc<AppType>(env.BETTER_AUTH_URL, {

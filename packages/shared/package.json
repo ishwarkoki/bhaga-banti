@@ -9,6 +9,7 @@
     "./constants": "./src/constants.ts",
     "./calculations": "./src/calculations.ts",
     "./money": "./src/money.ts",
+    "./recurrence": "./src/recurrence.ts",
     "./features": "./src/features.ts"
   },
   "scripts": {

@@ -20,6 +20,9 @@
   // address on a sending domain onboarded in Email Service; arbitrary recipients need Workers
   // Paid. If a send fails and RESEND_API_KEY is set, Resend is used as a fallback. `wrangler
   // dev` simulates this binding (logs instead of sending).
+  // Hourly cron: creates due recurring expenses. Idempotent (unique occurrence index), and
+  // "today" is the IST calendar date, so any hour of the day works.
+  "triggers": { "crons": ["15 * * * *"] },
   "send_email": [{ "name": "EMAIL" }],
   "d1_databases": [
     {

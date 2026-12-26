@@ -141,6 +141,7 @@ export function getDb(): TestDb {
 export const TABLES = [
   'expense_split',
   'expense',
+  'recurring_expense',
   'settlements',
   'invitations',
   'group_member',

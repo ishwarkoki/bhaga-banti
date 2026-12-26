@@ -17,6 +17,7 @@ exports[`POST /api/expenses > amount serialisation > create: expense and split a
       "id": "<uuid:1>",
       "isRecurring": "false",
       "notes": null,
+      "occurrenceDate": null,
       "paidBy": "<user:alice>",
       "payer": {
         "email": "alice@example.com",
@@ -25,6 +26,7 @@ exports[`POST /api/expenses > amount serialisation > create: expense and split a
         "name": "Alice",
       },
       "receiptUrl": null,
+      "recurringExpenseId": null,
       "splitType": "equal",
       "splits": [
         {
@@ -354,6 +356,7 @@ exports[`POST /api/expenses > split types > exact: arbitrary amounts that add up
       "id": "<uuid:1>",
       "isRecurring": "false",
       "notes": null,
+      "occurrenceDate": null,
       "paidBy": "<user:alice>",
       "payer": {
         "email": "alice@example.com",
@@ -362,6 +365,7 @@ exports[`POST /api/expenses > split types > exact: arbitrary amounts that add up
         "name": "Alice",
       },
       "receiptUrl": null,
+      "recurringExpenseId": null,
       "splitType": "exact",
       "splits": [
         {
@@ -436,6 +440,7 @@ exports[`POST /api/expenses > split types > percentage: percentage is stored alo
       "id": "<uuid:1>",
       "isRecurring": "false",
       "notes": null,
+      "occurrenceDate": null,
       "paidBy": "<user:alice>",
       "payer": {
         "email": "alice@example.com",
@@ -444,6 +449,7 @@ exports[`POST /api/expenses > split types > percentage: percentage is stored alo
         "name": "Alice",
       },
       "receiptUrl": null,
+      "recurringExpenseId": null,
       "splitType": "percentage",
       "splits": [
         {

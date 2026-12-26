@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import app from '../../src/index.js';
+import { app } from '../../src/index.js';
 
 const BASE = env.BETTER_AUTH_URL;
 
