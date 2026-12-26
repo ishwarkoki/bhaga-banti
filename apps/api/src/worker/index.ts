@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { Scalar } from '@scalar/hono-api-reference';
 import { eq } from 'drizzle-orm';
 import { users } from '@bhaga/db/sqlite';
 import { createAuth } from './auth.js';
@@ -8,6 +9,7 @@ import { AppError, notFound, onError } from './errors.js';
 import { rateLimit, requireAuth } from './middleware.js';
 import { expenseRoutes } from './routes/expenses.js';
 import { groupRoutes } from './routes/groups.js';
+import { buildOpenApi } from './openapi.js';
 import { requestLogger } from './request-logger.js';
 import { corsPolicy, securityHeaders } from './security.js';
 import { groupInviteRoutes, inviteRoutes } from './routes/invites.js';
@@ -38,6 +40,8 @@ const routes = app
       data: { status: 'ok', runtime: 'workerd', timestamp: new Date().toISOString() },
     }),
   )
+  .get('/api-docs/openapi.json', (c) => c.json(buildOpenApi(app.routes)))
+  .get('/api-docs', Scalar({ url: '/api-docs/openapi.json', pageTitle: 'Bhaga-Banti API' }))
   .use('/api/auth/*', rateLimit('RATE_LIMIT_AUTH'))
   .on(['GET', 'POST'], '/api/auth/*', (c) => c.var.auth.handler(c.req.raw))
   .use('/api/*', rateLimit('RATE_LIMIT_GENERAL'))

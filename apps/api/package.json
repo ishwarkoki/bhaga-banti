@@ -38,6 +38,7 @@
     "@bhaga/db": "workspace:*",
     "@bhaga/shared": "workspace:*",
     "@hono/zod-validator": "^0.9.2",
+    "@scalar/hono-api-reference": "^0.12.34",
     "better-auth": "^1.6.9",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
