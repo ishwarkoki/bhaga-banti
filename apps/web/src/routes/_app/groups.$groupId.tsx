@@ -54,7 +54,7 @@ function GroupPage() {
   const session = useQuery(sessionQuery);
   const meId = session.data?.user.id;
 
-  const myNet = debts.data?.balances.find((b) => b.userId === meId)?.net ?? 0;
+  const myNet = debts.data?.originalBalances.find((b) => b.userId === meId)?.net ?? 0;
   const myDebts = (debts.data?.simplifiedDebts ?? []).filter(
     (d) => d.from.userId === meId || d.to.userId === meId,
   );

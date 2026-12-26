@@ -17,7 +17,7 @@ const person = (id: string, name: string, upiId: string | null = null) => ({
 
 const simplify = {
   group: { id: 'g1', name: 'Puri trip', currency: 'INR' },
-  balances: [],
+  originalBalances: [],
   totalTransactions: 2,
   simplifiedDebts: [
     { from: person('me', 'Asha'), to: person('ravi', 'Ravi Das', 'ravi@okhdfc'), amount: 460 },

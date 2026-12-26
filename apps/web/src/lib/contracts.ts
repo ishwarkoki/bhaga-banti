@@ -29,7 +29,10 @@ export type GroupBalances = {
   balances: MemberBalance[];
 };
 
-export type SimplifiedDebts = GroupBalances & {
+/** GET /api/groups/:groupId/simplify. Per-member nets are `originalBalances` here, not `balances`. */
+export type SimplifiedDebts = {
+  group: GroupBalances['group'];
+  originalBalances: MemberBalance[];
   simplifiedDebts: {
     from: DebtParty;
     to: DebtParty;

@@ -116,7 +116,10 @@ beforeEach(() => {
       if (path === `/api/groups/${G1}/simplify`)
         return ok({
           group: { id: G1, name: 'Puri trip', currency: 'INR' },
-          balances: [],
+          // The API names per-member nets `originalBalances` on /simplify (not `balances`).
+          originalBalances: [
+            { userId: U1, name: 'Asha', email: 'asha@example.com', paid: 250, owes: 0, net: 250 },
+          ],
           simplifiedDebts: [],
           totalTransactions: 0,
         });
@@ -185,6 +188,11 @@ describe('groups list and create', () => {
 });
 
 describe('group detail', () => {
+  it('shows my net from the simplify response in the header', async () => {
+    renderApp(`/groups/${G1}`);
+    expect(await screen.findByText('You get back')).toBeInTheDocument();
+  });
+
   it('shows expenses with tabs, and lets the payer delete one', async () => {
     renderApp(`/groups/${G1}`);
     const ev = userEvent.setup();
