@@ -13,8 +13,9 @@ const json = (route: Route, data: unknown, status = 200) =>
   route.fulfill({ status, json: { success: true, data } });
 
 async function mockApi(page: Page) {
-  const groups: unknown[] = [];
+  const groups: Record<string, unknown>[] = [];
   const expenses: unknown[] = [];
+  let archived = false;
   const members = [ME, FRIEND].map((user, i) => ({
     id: `m${i}`,
     groupId: GROUP_ID,
@@ -23,11 +24,12 @@ async function mockApi(page: Page) {
     joinedAt: '2026-01-01T00:00:00.000Z',
     user,
   }));
-  const group = (name: string) => ({
+  const group = (name: string, isArchived = false) => ({
     id: GROUP_ID,
     name,
     description: null,
     createdBy: ME.id,
+    isArchived: isArchived ? 'true' : 'false',
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     members,
@@ -52,12 +54,19 @@ async function mockApi(page: Page) {
       return json(route, created, 201);
     }
     if (pathname === '/api/groups') {
+      const wanted = new URL(request.url()).searchParams.get('archived') === 'true';
+      const selected = groups.filter((g) => (g.isArchived === 'true') === wanted);
       return json(route, {
-        groups,
-        pagination: { page: 1, limit: 100, total: groups.length, totalPages: 1 },
+        groups: selected,
+        pagination: { page: 1, limit: 100, total: selected.length, totalPages: 1 },
       });
     }
     if (pathname === `/api/groups/${GROUP_ID}`) return json(route, groups[0]);
+    if (pathname === `/api/groups/${GROUP_ID}/archive`) {
+      archived = method === 'POST';
+      if (groups[0]) groups[0] = { ...groups[0], isArchived: archived ? 'true' : 'false' };
+      return json(route, groups[0] ?? group('Puri trip', archived));
+    }
     if (pathname === `/api/groups/${GROUP_ID}/simplify`) {
       return json(route, {
         group: { id: GROUP_ID, name: 'Puri trip', currency: 'INR' },
@@ -147,6 +156,18 @@ test('create a group and add an exact-split expense', async ({ page }) => {
     page.getByRole('link', { name: 'Export CSV' }).click(),
   ]);
   expect(download.url()).toContain(`/api/groups/${GROUP_ID}/export`);
+
+  await page.getByRole('tab', { name: 'Members' }).click();
+  await page.getByRole('button', { name: 'Archive group' }).click();
+  await expect(page.getByRole('button', { name: 'Restore group' })).toBeVisible();
+
+  await page.goto('/groups');
+  const archivedToggle = page.getByRole('button', { name: 'Archived groups (1)' });
+  await expect(archivedToggle).toBeVisible();
+  await archivedToggle.click();
+  await expect(page.getByRole('link', { name: /Puri trip/ })).toBeVisible();
+  await expect(page.getByText('Archived', { exact: true })).toBeVisible();
+
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

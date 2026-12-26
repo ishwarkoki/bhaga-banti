@@ -23,6 +23,11 @@ export const paginationSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+/** `GET /api/groups`: active groups by default, or archived ones with `?archived=true`. */
+export const groupListQuerySchema = paginationSchema.extend({
+  archived: z.enum(['true', 'false']).optional(),
+});
+
 // Group schemas
 export const createGroupSchema = z.object({
   name: z.string().min(1).max(255),

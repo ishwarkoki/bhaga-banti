@@ -11,6 +11,7 @@ import { ErrorRow } from '@/components/error-row';
 import { useAddExpense } from '@/components/layout/add-expense-context';
 import { DirectionChip } from '@/components/money';
 import { PendingNotice } from '@/components/pending-notice';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton, RowsSkeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -75,9 +76,14 @@ function GroupPage() {
             {group.isPending ? (
               <Skeleton className="h-9 w-48 bg-on-sindura/20" />
             ) : (
-              <h1 className="min-w-0 font-display text-3xl font-extrabold tracking-tight break-words sm:text-4xl">
-                {group.data?.name ?? t('group')}
-              </h1>
+              <div className="flex min-w-0 flex-wrap items-center gap-3">
+                <h1 className="min-w-0 font-display text-3xl font-extrabold tracking-tight break-words sm:text-4xl">
+                  {group.data?.name ?? t('group')}
+                </h1>
+                {group.data?.isArchived === 'true' ? (
+                  <Badge tone="band">{t('archived')}</Badge>
+                ) : null}
+              </div>
             )}
             {debts.isPending ? (
               <Skeleton className="h-14 w-40 bg-on-sindura/20" />

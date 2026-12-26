@@ -27,11 +27,12 @@ const member = (id: string, name: string, role: 'admin' | 'member') => ({
   joinedAt: '2026-01-01T00:00:00.000Z',
   user: user(id, name),
 });
-const group = () => ({
+const group = (over: Record<string, unknown> = {}) => ({
   id: G1,
   name: 'Puri trip',
   description: null,
   createdBy: U1,
+  isArchived: 'false',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
   members: [
@@ -39,6 +40,7 @@ const group = () => ({
     member(U2, 'Biswa', 'member'),
     member(U3, 'Chinmay', 'member'),
   ].filter((m) => !removedMembers.includes(m.userId)),
+  ...over,
 });
 const expense = (over: Record<string, unknown> = {}) => ({
   id: 'e1',
@@ -72,6 +74,7 @@ let calls: Call[];
 let expenses: ReturnType<typeof expense>[];
 let groupsList: ReturnType<typeof group>[];
 let removedMembers: string[];
+let groupArchived: boolean;
 
 function ok(data?: unknown, status = 200) {
   return Response.json({ success: true, data }, { status });
@@ -82,6 +85,7 @@ beforeEach(() => {
   calls = [];
   expenses = [expense()];
   removedMembers = [];
+  groupArchived = false;
   groupsList = [group()];
   vi.mocked(authClient.getSession).mockResolvedValue({
     data: { ...fakeSession, user: { ...fakeSession.user, id: U1 } },
@@ -97,11 +101,14 @@ beforeEach(() => {
       const body = typeof raw === 'string' && raw ? (JSON.parse(raw) as unknown) : undefined;
       calls.push({ method, path: url.pathname, body });
       const path = url.pathname;
-      if (path === '/api/groups' && method === 'GET')
+      if (path === '/api/groups' && method === 'GET') {
+        const archived = url.searchParams.get('archived') === 'true';
+        const selected = groupsList.filter((g) => (g.isArchived === 'true') === archived);
         return ok({
-          groups: groupsList,
-          pagination: { page: 1, limit: 100, total: groupsList.length, totalPages: 1 },
+          groups: selected,
+          pagination: { page: 1, limit: 100, total: selected.length, totalPages: 1 },
         });
+      }
       if (path === '/api/groups' && method === 'POST') {
         const created = {
           ...group(),
@@ -111,7 +118,18 @@ beforeEach(() => {
         groupsList = [created, ...groupsList];
         return ok(created, 201);
       }
-      if (path === `/api/groups/${G1}` && method === 'GET') return ok(group());
+      if (path === `/api/groups/${G1}` && method === 'GET')
+        return ok(group({ isArchived: groupArchived ? 'true' : 'false' }));
+      if (path === `/api/groups/${G1}/archive` && method === 'POST') {
+        groupArchived = true;
+        groupsList = groupsList.map((g) => (g.id === G1 ? { ...g, isArchived: 'true' } : g));
+        return ok(group({ isArchived: 'true' }));
+      }
+      if (path === `/api/groups/${G1}/archive` && method === 'DELETE') {
+        groupArchived = false;
+        groupsList = groupsList.map((g) => (g.id === G1 ? { ...g, isArchived: 'false' } : g));
+        return ok(group({ isArchived: 'false' }));
+      }
       if (path.startsWith('/api/groups/bbbbbbbb') && method === 'GET') return ok(groupsList[0]);
       if (path === `/api/groups/${G1}/simplify`)
         return ok({
@@ -185,6 +203,24 @@ describe('groups list and create', () => {
     await ev.click(submit);
     await waitFor(() => expect(lastCall('POST', '/api/groups')?.body).toEqual({ name: 'Flat 4B' }));
   });
+
+  it('keeps archived groups behind a disclosure', async () => {
+    groupsList = [
+      group(),
+      group({
+        id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        name: 'Old trip',
+        isArchived: 'true',
+      }),
+    ];
+    renderApp('/groups');
+    expect(await screen.findByText('Puri trip')).toBeInTheDocument();
+    expect(screen.queryByText('Old trip')).not.toBeInTheDocument();
+    const ev = userEvent.setup();
+    await ev.click(await screen.findByRole('button', { name: 'Archived groups (1)' }));
+    expect(await screen.findByText('Old trip')).toBeInTheDocument();
+    expect(screen.getByText('Archived')).toBeInTheDocument();
+  });
 });
 
 describe('group detail', () => {
@@ -205,6 +241,24 @@ describe('group detail', () => {
     renderApp(`/groups/${G1}`);
     expect(await screen.findByText('No expenses in this group')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Export CSV' })).not.toBeInTheDocument();
+  });
+
+  it('lets an admin archive and restore the group from the Members tab', async () => {
+    renderApp(`/groups/${G1}`);
+    const ev = userEvent.setup();
+    await ev.click(await screen.findByRole('tab', { name: 'Members' }));
+    await ev.click(await screen.findByRole('button', { name: 'Archive group' }));
+    await waitFor(() => expect(lastCall('POST', `/api/groups/${G1}/archive`)).toBeDefined());
+    await ev.click(await screen.findByRole('button', { name: 'Restore group' }));
+    await waitFor(() => expect(lastCall('DELETE', `/api/groups/${G1}/archive`)).toBeDefined());
+    expect(await screen.findByRole('button', { name: 'Archive group' })).toBeInTheDocument();
+  });
+
+  it('shows the archived badge on an archived group', async () => {
+    groupArchived = true;
+    groupsList = [group({ isArchived: 'true' })];
+    renderApp(`/groups/${G1}`);
+    expect(await screen.findByText('Archived')).toBeInTheDocument();
   });
 
   it('shows expenses with tabs, and lets the payer delete one', async () => {
