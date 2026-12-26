@@ -9,7 +9,7 @@
     "types": ["vite/client", "vite-plugin-pwa/client"],
     "paths": {
       "@/*": ["./src/*"],
-      "@bhaga/api": ["../api/src/worker/index.ts"]
+      "@bhaga/api": ["../api/src/index.ts"]
     },
     "noUnusedLocals": true,
     "noUnusedParameters": true,

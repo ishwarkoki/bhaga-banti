@@ -1,5 +1,5 @@
 import type { D1Migration } from '@cloudflare/vitest-plugin';
-import type { Bindings } from '../../src/worker/env.js';
+import type { Bindings } from '../../src/env.js';
 
 declare global {
   namespace Cloudflare {

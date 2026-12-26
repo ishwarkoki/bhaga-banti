@@ -5,14 +5,14 @@
 import { env } from 'cloudflare:workers';
 import { applyD1Migrations } from 'cloudflare:test';
 import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
-import worker from '../../src/worker/index.js';
+import worker from '../../src/index.js';
 import { closeDb, initDb, registerWorker, resetDb } from './harness.js';
 
 registerWorker(worker);
 
 // Better Auth itself is covered by tests/worker; here sessions come from the
 // x-test-user-id header.
-vi.mock('../../src/worker/auth.js', async () => {
+vi.mock('../../src/auth.js', async () => {
   const harness = await import('./mocks.js');
   return {
     createAuth: () => ({
@@ -23,8 +23,8 @@ vi.mock('../../src/worker/auth.js', async () => {
 });
 
 // Capture instead of calling Resend; keep sendEmail's never-throws contract.
-vi.mock('../../src/worker/email.js', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../../src/worker/email.js')>();
+vi.mock('../../src/email.js', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../src/email.js')>();
   const harness = await import('./mocks.js');
   return {
     ...original,

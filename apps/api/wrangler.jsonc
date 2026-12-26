@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "bhaga-banti-api",
-  "main": "src/worker/index.ts",
+  "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   // nodejs_compat provides node:async_hooks (AsyncLocalStorage for the
   // request-scoped db) and the node built-ins Better Auth relies on.

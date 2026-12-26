@@ -1,6 +1,6 @@
 import { FEATURES } from '@bhaga/shared/features';
 import { describe, expect, it } from 'vitest';
-import app from '../../src/worker/index.js';
+import app from '../../src/index.js';
 
 /**
  * Drift check: the feature registry (packages/shared/src/features.ts) and the Hono app must

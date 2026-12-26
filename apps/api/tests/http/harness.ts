@@ -10,7 +10,7 @@ import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test'
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
 import * as sqliteSchema from '@bhaga/db/sqlite';
 import { toPaise } from '@bhaga/shared/money';
-import type { Bindings } from '../../src/worker/env.js';
+import type { Bindings } from '../../src/env.js';
 import { TEST_USER_HEADER, emailFailure, emails, settle, setSessionUserLookup } from './mocks.js';
 
 export {
