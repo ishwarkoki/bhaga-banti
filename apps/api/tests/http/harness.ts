@@ -174,9 +174,18 @@ export function closeDb(): void {
 
 export type TestUser = typeof schema.users.$inferSelect;
 
+/**
+ * Better Auth ids are 32 alphanumeric characters, not UUIDs. Seeding users with UUIDs once hid
+ * a production bug where every user-id validator demanded a UUID.
+ */
+export function betterAuthId() {
+  const alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => alphabet[b % 62]).join('');
+}
+
 export async function createUser(overrides: Partial<typeof schema.users.$inferInsert> = {}) {
   const db = getDb();
-  const id = overrides.id ?? randomUUID();
+  const id = overrides.id ?? betterAuthId();
   const name = overrides.name ?? `User ${id.slice(0, 4)}`;
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const [user] = await db
@@ -205,11 +214,13 @@ export function label(id: string, name: string): string {
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const TOKEN_RE = /\b[0-9a-f]{64}\b/gi;
+/** Better Auth user ids (see `betterAuthId`). */
+const AUTH_ID_RE = /\b[A-Za-z0-9]{32}\b/g;
 const ISO_RE = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})/g;
 
 /**
  * Deterministically rewrites volatile values:
- *  - labelled IDs -> `<label>`; other UUIDs -> `<uuid:N>` (N by first occurrence)
+ *  - labelled IDs -> `<label>`; other UUIDs and Better Auth ids -> `<uuid:N>` (N by first occurrence)
  *  - 64-hex invite tokens -> `<token>`
  *  - ISO timestamps -> `<timestamp>` except FIXED_DATE / FIXED_DATE_2
  * Applies to string values and object keys (keys can contain IDs).
@@ -226,6 +237,7 @@ export function normalize<T>(value: T): unknown {
     s
       .replace(TOKEN_RE, '<token>')
       .replace(UUID_RE, uuid)
+      .replace(AUTH_ID_RE, uuid)
       .replace(ISO_RE, (m) => (m === FIXED_DATE || m === FIXED_DATE_2 ? m : '<timestamp>'));
   const walk = (v: unknown): unknown => {
     if (typeof v === 'string') return str(v);

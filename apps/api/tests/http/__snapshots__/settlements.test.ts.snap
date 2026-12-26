@@ -44,22 +44,22 @@ exports[`GET /api/settlements/user > there is no GET /api/settlements/:id 1`] = 
 }
 `;
 
-exports[`POST /api/settlements > 400 on malformed groupId 1`] = `
+exports[`POST /api/settlements > 400 on empty toUserId 1`] = `
 {
   "body": {
     "error": "Validation Error",
-    "message": "groupId: Invalid UUID",
+    "message": "toUserId: Too small: expected string to have >=1 characters",
     "success": false,
   },
   "status": 400,
 }
 `;
 
-exports[`POST /api/settlements > 400 on malformed toUserId 1`] = `
+exports[`POST /api/settlements > 400 on malformed groupId 1`] = `
 {
   "body": {
     "error": "Validation Error",
-    "message": "toUserId: Invalid UUID",
+    "message": "groupId: Invalid UUID",
     "success": false,
   },
   "status": 400,

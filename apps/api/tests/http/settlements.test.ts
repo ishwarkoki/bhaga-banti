@@ -147,7 +147,7 @@ describe('POST /api/settlements', () => {
     ['missing groupId', { groupId: undefined }],
     ['malformed groupId', { groupId: 'nope' }],
     ['missing toUserId', { toUserId: undefined }],
-    ['malformed toUserId', { toUserId: 'nope' }],
+    ['empty toUserId', { toUserId: ' ' }],
     ['zero amount', { amount: 0 }],
     ['negative amount', { amount: -1 }],
     ['non-numeric amount', { amount: 'lots' }],

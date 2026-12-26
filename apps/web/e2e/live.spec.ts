@@ -100,6 +100,11 @@ async function signUp(page: Page, who: { name: string; email: string }, redirect
     .toHaveCount(0, { timeout: 2_000 })
     .catch(() => {});
   await expect(page).not.toHaveURL(/sign-up/, { timeout: 30_000 });
+  // Older deploys bounced a new user to /sign-in; a full load re-reads the session.
+  if (/\/sign-in/.test(page.url())) {
+    console.log('[live] BUG: bounced to /sign-in after sign-up; reloading');
+    await page.goto(redirect ?? '/groups');
+  }
 }
 
 async function openAddExpense(page: Page) {

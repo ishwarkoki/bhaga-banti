@@ -3,6 +3,11 @@ import { ERROR_MESSAGES } from './constants.js';
 
 // UUID validation
 export const uuidSchema = z.string().uuid();
+/**
+ * User ids come from Better Auth, which generates 32-character alphanumeric strings,
+ * not UUIDs. Never validate a user id with `uuidSchema`.
+ */
+export const userIdSchema = z.string().trim().min(1).max(255);
 export const idParamSchema = z.object({
   id: uuidSchema,
 });
@@ -14,7 +19,7 @@ export const tokenParamSchema = z.object({
 });
 export const groupMemberParamSchema = z.object({
   id: uuidSchema,
-  userId: uuidSchema,
+  userId: userIdSchema,
 });
 
 // Pagination schema
@@ -47,12 +52,12 @@ export const addMemberSchema = z.object({
 
 /** Body of POST /api/groups/:id/members (Hono). */
 export const addMemberByIdSchema = z.object({
-  userId: uuidSchema,
+  userId: userIdSchema,
 });
 
 // Expense schemas
 export const expenseSplitSchema = z.object({
-  userId: z.string().uuid(),
+  userId: userIdSchema,
   amount: z.coerce.number().positive(),
   percentage: z.coerce.number().min(0).max(100).optional(),
   shares: z.coerce.number().positive().optional(),
@@ -106,7 +111,7 @@ export const updateExpenseSchema = z.object({
   /** Changing it requires `splits`. */
   splitType: z.enum(['equal', 'exact', 'percentage', 'shares']).optional(),
   /** Must be a member of the expense's group. */
-  paidBy: z.string().uuid().optional(),
+  paidBy: userIdSchema.optional(),
   splits: z.array(expenseSplitSchema).min(1).optional(),
   notes: z.string().max(1000).optional(),
 });
@@ -114,7 +119,7 @@ export const updateExpenseSchema = z.object({
 // Settlement schema
 export const createSettlementSchema = z.object({
   groupId: z.string().uuid(),
-  toUserId: z.string().uuid(),
+  toUserId: userIdSchema,
   amount: z.coerce.number().positive(),
   method: z.enum(['cash', 'upi', 'bank_transfer', 'other']).default('cash'),
   notes: z.string().max(1000).optional(),

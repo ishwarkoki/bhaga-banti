@@ -393,7 +393,7 @@ describe('POST /api/expenses', () => {
       ['empty splits', { splits: [] }],
       ['missing splits', { splits: undefined }],
       ['split with zero amount', { splits: [{ userId: 'ALICE', amount: 0 }] }],
-      ['split with malformed userId', { splits: [{ userId: 'nope', amount: 10 }] }],
+      ['split with empty userId', { splits: [{ userId: ' ', amount: 10 }] }],
       ['percentage above 100', { splits: [{ userId: 'ALICE', amount: 10, percentage: 101 }] }],
       ['negative percentage', { splits: [{ userId: 'ALICE', amount: 10, percentage: -1 }] }],
       ['zero shares', { splits: [{ userId: 'ALICE', amount: 10, shares: 0 }] }],

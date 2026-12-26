@@ -159,32 +159,48 @@ function GroupRow({
 }) {
   const t = useT();
   const shown = group.members.slice(0, 2);
+  const rowClass = '-mx-2 flex min-h-18 items-center gap-3 rounded-control px-2 py-3';
+  const content = (
+    <>
+      <span className="flex shrink-0 -space-x-2" aria-hidden="true">
+        {shown.map((m) => (
+          <Avatar
+            key={m.userId}
+            name={m.user.name}
+            image={m.user.image}
+            className="ring-2 ring-khadi"
+          />
+        ))}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-display text-lg font-bold">{group.name}</span>
+        <span className="flex min-w-0 items-center gap-2 text-sm text-kajal-muted">
+          <span className="truncate">{t('membersCount', { count: group.members.length })}</span>
+          {archived ? <Badge>{t('archived')}</Badge> : null}
+        </span>
+      </span>
+      {balance !== undefined ? <DirectionChip net={balance} /> : null}
+      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-kajal-muted" />
+    </>
+  );
+  // A just-created group has a temporary id until the server answers; it cannot be opened yet.
+  if (group.id.startsWith('tmp-')) {
+    return (
+      <li>
+        <div aria-busy="true" aria-disabled="true" className={`${rowClass} opacity-60`}>
+          {content}
+        </div>
+      </li>
+    );
+  }
   return (
     <li>
       <Link
         to="/groups/$groupId"
         params={{ groupId: group.id }}
-        className="-mx-2 flex min-h-18 items-center gap-3 rounded-control px-2 py-3 hover:bg-kajal/4"
+        className={`${rowClass} hover:bg-kajal/4`}
       >
-        <span className="flex shrink-0 -space-x-2" aria-hidden="true">
-          {shown.map((m) => (
-            <Avatar
-              key={m.userId}
-              name={m.user.name}
-              image={m.user.image}
-              className="ring-2 ring-khadi"
-            />
-          ))}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-display text-lg font-bold">{group.name}</span>
-          <span className="flex min-w-0 items-center gap-2 text-sm text-kajal-muted">
-            <span className="truncate">{t('membersCount', { count: group.members.length })}</span>
-            {archived ? <Badge>{t('archived')}</Badge> : null}
-          </span>
-        </span>
-        {balance !== undefined ? <DirectionChip net={balance} /> : null}
-        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-kajal-muted" />
+        {content}
       </Link>
     </li>
   );

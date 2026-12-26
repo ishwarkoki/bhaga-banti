@@ -25,7 +25,7 @@ exports[`DELETE /api/groups/:id/members/:userId > 400 for malformed ids 1`] = `
 {
   "body": {
     "error": "Validation Error",
-    "message": "userId: Invalid UUID",
+    "message": "userId: Too small: expected string to have >=1 characters",
     "success": false,
   },
   "status": 400,
