@@ -12,8 +12,14 @@
     "BETTER_AUTH_URL": "http://localhost:8787",
     "FRONTEND_URL": "http://localhost:5173",
   },
-  // Secrets (BETTER_AUTH_SECRET, optional GOOGLE_CLIENT_ID/SECRET, RESEND_API_KEY)
-  // come from .dev.vars locally and `wrangler secret put` when deployed.
+  // Secrets (BETTER_AUTH_SECRET, optional GOOGLE_CLIENT_ID/SECRET, EMAIL_FROM, optional
+  // RESEND_API_KEY) come from .dev.vars locally and `wrangler secret put` when deployed.
+  //
+  // Cloudflare Email Service: the primary email sender (src/email.ts). EMAIL_FROM must be an
+  // address on a sending domain onboarded in Email Service; arbitrary recipients need Workers
+  // Paid. If a send fails and RESEND_API_KEY is set, Resend is used as a fallback. `wrangler
+  // dev` simulates this binding (logs instead of sending).
+  "send_email": [{ "name": "EMAIL" }],
   "d1_databases": [
     {
       "binding": "DB",

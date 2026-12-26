@@ -68,9 +68,15 @@ Required GitHub repository secrets:
    wrangler secret put BETTER_AUTH_SECRET     # random, 32+ characters
    wrangler secret put GOOGLE_CLIENT_ID       # optional, with the secret below
    wrangler secret put GOOGLE_CLIENT_SECRET
-   wrangler secret put RESEND_API_KEY         # optional; without it emails are logged
-   wrangler secret put EMAIL_FROM             # optional, e.g. "Bhaga-Banti <noreply@yourdomain>"
+   wrangler secret put EMAIL_FROM             # e.g. "Bhaga-Banti <noreply@yourdomain>"; needed to send email
+   wrangler secret put RESEND_API_KEY         # optional fallback sender
    ```
+   Email goes out through **Cloudflare Email Service** (the `send_email` binding `EMAIL` in
+   `apps/api/wrangler.jsonc`; no API key). Onboard your sending domain in the dashboard
+   (Email Service -> Email Sending; it adds SPF/DKIM/DMARC records) and use an address on it as
+   `EMAIL_FROM`. Sending to arbitrary recipients (invites, notifications) needs the **Workers Paid**
+   plan; on Free, only verified addresses in your account receive mail. If a Cloudflare send fails
+   and `RESEND_API_KEY` is set, Resend is used instead; with neither, emails are only logged.
 3. Make the rate-limit `namespace_id`s in `apps/api/wrangler.jsonc` unique within your Cloudflare account.
 4. Set `BETTER_AUTH_URL` and `FRONTEND_URL` in `apps/api/wrangler.jsonc` `vars` to your deployed web origin (the committed values are localhost). Use `env` blocks if you keep separate staging and production.
 5. Deploy the API Worker before the web Worker: the web Worker's `API` service binding targets `bhaga-banti-api`, which must exist.

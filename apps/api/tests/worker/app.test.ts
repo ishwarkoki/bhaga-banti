@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { describe, expect, it, vi } from 'vitest';
 import app from '../../src/index.js';
-import { sendEmail } from '../../src/email.js';
+import { parseSender, sendEmail } from '../../src/email.js';
 
 const BASE = env.BETTER_AUTH_URL;
 
@@ -122,7 +122,7 @@ describe('worker: email', () => {
       { to: 'a@example.com', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' },
       fetchSpy,
     );
-    expect(result).toEqual({ delivered: true, id: 'email_123' });
+    expect(result).toEqual({ delivered: true, provider: 'resend', id: 'email_123' });
     const [url, init] = fetchSpy.mock.calls[0]!;
     expect(url).toBe('https://api.resend.com/emails');
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer re_test');
@@ -130,5 +130,77 @@ describe('worker: email', () => {
       to: ['a@example.com'],
       subject: 'Hi',
     });
+  });
+
+  const message = { to: 'a@example.com', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' };
+  const binding = (send: SendEmail['send']) => ({ send }) as SendEmail;
+
+  it('sends through the Cloudflare EMAIL binding first, with a structured sender', async () => {
+    const send = vi.fn(async () => ({ messageId: 'cf_1' }));
+    const fetchSpy = vi.fn<typeof fetch>();
+    const result = await sendEmail(
+      {
+        EMAIL: binding(send),
+        EMAIL_FROM: 'Bhaga-Banti <noreply@example.com>',
+        RESEND_API_KEY: 're_x',
+      },
+      message,
+      fetchSpy,
+    );
+    expect(result).toEqual({ delivered: true, provider: 'cloudflare', id: 'cf_1' });
+    expect(send).toHaveBeenCalledWith({
+      from: { name: 'Bhaga-Banti', email: 'noreply@example.com' },
+      to: ['a@example.com'],
+      subject: 'Hi',
+      html: '<p>Hi</p>',
+      text: 'Hi',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('falls back to Resend when the Cloudflare send fails', async () => {
+    const send = vi.fn(async () => {
+      throw Object.assign(new Error('recipient not allowed on this plan'), {
+        code: 'E_RECIPIENT_PLAN_RESTRICTED',
+      });
+    });
+    const fetchSpy = vi.fn<typeof fetch>(async () => Response.json({ id: 'email_9' }));
+    const result = await sendEmail(
+      { EMAIL: binding(send), EMAIL_FROM: 'noreply@example.com', RESEND_API_KEY: 're_x' },
+      message,
+      fetchSpy,
+    );
+    expect(send).toHaveBeenCalledOnce();
+    expect(result).toEqual({ delivered: true, provider: 'resend', id: 'email_9' });
+    expect(JSON.parse(fetchSpy.mock.calls[0]![1]?.body as string)).toMatchObject({
+      from: 'noreply@example.com',
+    });
+  });
+
+  it('reports the Cloudflare failure when there is no Resend fallback', async () => {
+    const send = vi.fn(async () => {
+      throw new Error('daily limit');
+    });
+    const result = await sendEmail(
+      { EMAIL: binding(send), EMAIL_FROM: 'noreply@example.com' },
+      message,
+    );
+    expect(result).toEqual({ delivered: false, provider: 'cloudflare', error: 'daily limit' });
+  });
+
+  it('skips the binding without EMAIL_FROM (Cloudflare needs a verified sender)', async () => {
+    const send = vi.fn(async () => ({ messageId: 'cf_2' }));
+    const result = await sendEmail({ EMAIL: binding(send) }, message);
+    expect(send).not.toHaveBeenCalled();
+    expect(result).toEqual({ delivered: false });
+  });
+
+  it('parses display-name senders', () => {
+    expect(parseSender('Bhaga-Banti <noreply@x.in>')).toEqual({
+      name: 'Bhaga-Banti',
+      email: 'noreply@x.in',
+    });
+    expect(parseSender('"Bhaga Banti" <a@x.in>')).toEqual({ name: 'Bhaga Banti', email: 'a@x.in' });
+    expect(parseSender(' noreply@x.in ')).toBe('noreply@x.in');
   });
 });

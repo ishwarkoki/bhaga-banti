@@ -13,6 +13,9 @@ export type Bindings = {
   ENVIRONMENT?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** Cloudflare Email Service binding (primary email sender). */
+  EMAIL?: SendEmail;
+  /** Resend fallback, used when the binding is missing or a send fails. */
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
   RATE_LIMIT_GENERAL?: RateLimit;

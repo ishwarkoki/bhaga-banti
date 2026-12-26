@@ -62,7 +62,7 @@ Local secrets live in `apps/api/.dev.vars` (gitignored; copy `.dev.vars.example`
 ### Services and routes
 
 - Routes stay thin: parse, authorize, call a service, return the envelope. Services own business logic and DB access.
-- Emails are best-effort and never awaited in the handler: `c.executionCtx.waitUntil(sendEmail(c.env, template))`. Without `RESEND_API_KEY` emails are logged instead.
+- Emails are best-effort and never awaited in the handler: `c.executionCtx.waitUntil(sendEmail(c.env, template))`. `sendEmail` (`apps/api/src/email.ts`) uses the Cloudflare Email Service binding `EMAIL` (needs `EMAIL_FROM`), falls back to Resend if `RESEND_API_KEY` is set, and otherwise only logs.
 - Rate limiting uses Workers Rate Limiting bindings (`RATE_LIMIT_GENERAL`, `_AUTH`, `_INVITE`); they are optional so tests run without them.
 
 ### Amounts on the wire (whole API)
@@ -93,7 +93,7 @@ Local secrets live in `apps/api/.dev.vars` (gitignored; copy `.dev.vars.example`
 API Worker bindings (declared in `src/env.ts`, `wrangler.jsonc`):
 
 - vars: `ENVIRONMENT`, `BETTER_AUTH_URL`, `FRONTEND_URL`
-- secrets: `BETTER_AUTH_SECRET`; optional `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` (both or neither), `RESEND_API_KEY`, `EMAIL_FROM`
+- secrets: `BETTER_AUTH_SECRET`; optional `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` (both or neither), `EMAIL_FROM` (sender on a Cloudflare Email Service domain), `RESEND_API_KEY` (fallback); binding: `EMAIL` (`send_email`)
 - bindings: `DB` (D1), `RATE_LIMIT_GENERAL`, `RATE_LIMIT_AUTH`, `RATE_LIMIT_INVITE`
 
 Local values go in `apps/api/.dev.vars`; deployed secrets are set with `wrangler secret put`. See README for deploy.

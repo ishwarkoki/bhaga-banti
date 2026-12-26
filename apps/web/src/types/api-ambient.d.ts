@@ -21,3 +21,7 @@ interface D1Database {
 interface RateLimit {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
+
+interface SendEmail {
+  send(message: unknown): Promise<{ messageId: string }>;
+}

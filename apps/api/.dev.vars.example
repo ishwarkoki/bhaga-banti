@@ -8,6 +8,7 @@ BETTER_AUTH_SECRET=change-me-to-a-random-32-plus-character-string
 # Optional: Google sign-in is enabled only when both are set.
 # GOOGLE_CLIENT_ID=
 # GOOGLE_CLIENT_SECRET=
-# Optional: without RESEND_API_KEY emails are logged instead of sent.
-# RESEND_API_KEY=re_xxxxxxxx
+# Email: `wrangler dev` simulates the Cloudflare EMAIL binding (logs instead of sending).
+# EMAIL_FROM enables it; RESEND_API_KEY is an optional fallback that really sends.
 # EMAIL_FROM=Bhaga-Banti <noreply@example.com>
+# RESEND_API_KEY=re_xxxxxxxx
