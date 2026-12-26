@@ -3,13 +3,20 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import * as schema from '@bhaga/db';
 import type { Bindings } from './env.js';
 import type { Database } from './db.js';
+import { sendEmail } from './email.js';
+import { emailTemplates } from './email-templates.js';
 
 /**
  * Better Auth built per request from `c.env` (Workers have no process.env at
  * module scope). Uses the app's model names and additional user fields; Google is
  * enabled only when both credentials are present.
  */
-export function createAuth(env: Bindings, database: Database) {
+export function createAuth(
+  env: Bindings,
+  database: Database,
+  /** Keeps best-effort work (email) alive after the response; defaults to fire-and-forget. */
+  waitUntil: (promise: Promise<unknown>) => void = () => {},
+) {
   const trustedOrigins = [env.BETTER_AUTH_URL, env.FRONTEND_URL].filter(
     (origin): origin is string => Boolean(origin),
   );
@@ -25,7 +32,18 @@ export function createAuth(env: Bindings, database: Database) {
       autoSignIn: true,
       requireEmailVerification: false,
       minPasswordLength: 8,
+      resetPasswordTokenExpiresIn: 60 * 60, // 1 hour
+      revokeSessionsOnPasswordReset: true,
+      // Better Auth runs this through the background handler below (waitUntil), so the response
+      // never waits on delivery and timing does not reveal whether the email exists. The link lands on the SPA page.
+      sendResetPassword: async ({ user, token }) => {
+        const link = `${env.FRONTEND_URL ?? env.BETTER_AUTH_URL}/reset-password?token=${encodeURIComponent(token)}`;
+        await sendEmail(env, emailTemplates.passwordReset(user.email, link));
+      },
     },
+
+    // Lets Better Auth run best-effort tasks (the reset email) after the response.
+    advanced: { backgroundTasks: { handler: waitUntil } },
 
     user: {
       modelName: 'users',

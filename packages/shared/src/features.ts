@@ -186,8 +186,8 @@ export const FEATURES: readonly Feature[] = [
     id: 'password-reset',
     label: 'Password reset by email',
     description: 'Get a link by email when you forget your password.',
-    status: 'planned',
-    apiRoutes: [],
+    status: 'live',
+    apiRoutes: ['POST /api/auth/request-password-reset', 'POST /api/auth/reset-password'],
   },
   {
     id: 'upi-settle-up',

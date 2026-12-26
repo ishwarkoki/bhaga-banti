@@ -68,4 +68,18 @@ export const emailTemplates = {
     <p style="color: #666; font-size: 14px;">This invitation link will expire in 7 days.</p>`,
     ),
   }),
+
+  passwordReset: (to: string, resetLink: string): EmailMessage => ({
+    to,
+    subject: 'Reset your Bhaga-Banti password / ଆପଣଙ୍କ ପାସୱାର୍ଡ ରିସେଟ୍ କରନ୍ତୁ',
+    html: layout(
+      'Reset your password / ପାସୱାର୍ଡ ରିସେଟ୍ କରନ୍ତୁ',
+      `<p>We got a request to reset your Bhaga-Banti password. Click the button below to choose a new one.</p>
+    <p>ଆପଣଙ୍କ ଭାଗ-ବାଣ୍ଟି ପାସୱାର୍ଡ ରିସେଟ୍ କରିବାକୁ ଅନୁରୋଧ ମିଳିଛି। ନୂଆ ପାସୱାର୍ଡ ବାଛିବାକୁ ତଳ ବଟନ୍ ଦବାନ୍ତୁ।</p>
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="${escapeHtml(resetLink)}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">Reset password / ପାସୱାର୍ଡ ରିସେଟ୍</a>
+    </div>
+    <p style="color: #666; font-size: 14px;">This link expires in 1 hour. If you did not ask for this, you can ignore this email. / ଏହି ଲିଙ୍କ୍ ୧ ଘଣ୍ଟାରେ ଶେଷ ହେବ। ଆପଣ ଏହା ମାଗି ନଥିଲେ, ଏହି ଇମେଲ୍ ଅଣଦେଖା କରନ୍ତୁ।</p>`,
+    ),
+  }),
 };

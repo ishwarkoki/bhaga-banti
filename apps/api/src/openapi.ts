@@ -155,6 +155,16 @@ const OPS: Record<string, Op> = {
 const AUTH_ENDPOINTS: { method: 'get' | 'post'; path: string; summary: string }[] = [
   { method: 'post', path: '/api/auth/sign-up/email', summary: 'Sign up with email and password' },
   { method: 'post', path: '/api/auth/sign-in/email', summary: 'Sign in; sets the session cookie' },
+  {
+    method: 'post',
+    path: '/api/auth/request-password-reset',
+    summary: 'Email a password reset link (same response whether or not the account exists)',
+  },
+  {
+    method: 'post',
+    path: '/api/auth/reset-password',
+    summary: 'Set a new password with the emailed token; revokes other sessions',
+  },
   { method: 'post', path: '/api/auth/sign-out', summary: 'Sign out; clears the session cookie' },
   { method: 'get', path: '/api/auth/get-session', summary: 'Resolve the current session' },
 ];

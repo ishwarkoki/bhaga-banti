@@ -87,6 +87,12 @@ function SignIn() {
             autoComplete="current-password"
             required
           />
+          <Link
+            to="/forgot-password"
+            className="self-end text-sm font-semibold text-kajal underline decoration-haldi decoration-2 underline-offset-4"
+          >
+            {t('forgotPassword')}
+          </Link>
         </Field>
         {error ? (
           <p role="alert" className="rounded-control bg-owe-soft px-3 py-2 text-sm text-owe">

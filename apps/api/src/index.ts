@@ -27,7 +27,14 @@ app.use('*', corsPolicy);
 // AsyncLocalStorage) and a Better Auth instance built from c.env.
 app.use('*', async (c, next) => {
   const database = createDb(c.env.DB);
-  c.set('auth', createAuth(c.env, database));
+  const waitUntil = (promise: Promise<unknown>) => {
+    try {
+      c.executionCtx.waitUntil(promise);
+    } catch {
+      // No execution context (unit tests): the promise still runs.
+    }
+  };
+  c.set('auth', createAuth(c.env, database, waitUntil));
   await runWithDb(database, next);
 });
 
