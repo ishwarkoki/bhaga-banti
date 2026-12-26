@@ -12,6 +12,15 @@ export const sessionQuery = queryOptions({
 });
 
 /**
+ * Re-reads the session after sign-in/sign-up. `invalidateQueries` is not enough: on the auth
+ * pages nothing observes `['session']`, so it is only marked stale, and the next route guard's
+ * `ensureQueryData` would return the cached `null` and bounce the new user back to /sign-in.
+ */
+export function refreshSession(queryClient: QueryClient) {
+  return queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
+}
+
+/**
  * Route guard used in `beforeLoad`: resolves the Better Auth session (cached) and
  * redirects to /sign-in with a return path when there is none.
  */

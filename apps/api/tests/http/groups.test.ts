@@ -387,11 +387,18 @@ describe('POST /api/groups/:id/members', () => {
     });
   });
 
-  it('400 when userId is not a uuid', async () => {
+  it('400 when userId is empty', async () => {
     const groupId = await createGroup(api, alice.id, 'Alpha');
-    const res = await http.post(`/api/groups/${groupId}/members`, alice.id, { userId: 'nope' });
+    const res = await http.post(`/api/groups/${groupId}/members`, alice.id, { userId: ' ' });
     expect(res.status).toBe(400);
-    expect(res.body.message).toBe('userId: Invalid UUID');
+    expect(res.body.message).toMatch(/^userId: /);
+  });
+
+  it('accepts Better Auth ids, which are not UUIDs', async () => {
+    const groupId = await createGroup(api, alice.id, 'Alpha');
+    expect(bob.id).toMatch(/^[A-Za-z0-9]{32}$/);
+    const res = await http.post(`/api/groups/${groupId}/members`, alice.id, { userId: bob.id });
+    expect(res.status).toBe(201);
   });
 
   it('400 for a malformed group id', async () => {
@@ -473,7 +480,7 @@ describe('DELETE /api/groups/:id/members/:userId', () => {
 
   it('400 for malformed ids', async () => {
     const groupId = await createGroup(api, alice.id, 'Alpha');
-    const res = await http.del(`/api/groups/${groupId}/members/nope`, alice.id);
+    const res = await http.del(`/api/groups/${groupId}/members/%20`, alice.id);
     expect(res.status).toBe(400);
     expect(snap(res)).toMatchSnapshot();
   });

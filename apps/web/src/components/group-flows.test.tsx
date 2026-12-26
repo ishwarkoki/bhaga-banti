@@ -204,6 +204,30 @@ describe('groups list and create', () => {
     await waitFor(() => expect(lastCall('POST', '/api/groups')?.body).toEqual({ name: 'Flat 4B' }));
   });
 
+  it('shows a group that is still saving, but not as a link to a temporary id', async () => {
+    const { findByText } = renderApp('/groups');
+    expect(await findByText('Puri trip')).toBeInTheDocument();
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input instanceof Request ? input.url : input), 'http://x');
+        const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+        if (url.pathname === '/api/groups' && method === 'POST')
+          return new Promise<Response>(() => {});
+        return realFetch(input, init);
+      }),
+    );
+    const ev = userEvent.setup();
+    await ev.click(screen.getAllByRole('button', { name: /New group/ })[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'New group' });
+    await ev.type(within(dialog).getByLabelText('Group name'), 'Flat 4B');
+    await ev.click(within(dialog).getByRole('button', { name: 'Create group' }));
+    expect(await findByText('Flat 4B')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Flat 4B/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Puri trip/ })).toBeInTheDocument();
+  });
+
   it('keeps archived groups behind a disclosure', async () => {
     groupsList = [
       group(),

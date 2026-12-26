@@ -247,11 +247,11 @@ exports[`POST /api/expenses > authorization and validation > 400 on percentage a
 }
 `;
 
-exports[`POST /api/expenses > authorization and validation > 400 on split with malformed userId 1`] = `
+exports[`POST /api/expenses > authorization and validation > 400 on split with empty userId 1`] = `
 {
   "body": {
     "error": "Validation Error",
-    "message": "splits.0.userId: Invalid UUID",
+    "message": "splits.0.userId: Too small: expected string to have >=1 characters",
     "success": false,
   },
   "status": 400,
