@@ -1,7 +1,15 @@
 import type { InferResponseType } from 'hono/client';
 import { queryOptions } from '@tanstack/react-query';
 import { api, apiFetch, unwrap } from './api';
-import type { GroupBalances, InvitePreview, SimplifiedDebts, UserTotals } from './contracts';
+import type {
+  GroupBalances,
+  GroupInvite,
+  InvitePreview,
+  Pagination,
+  Settlement,
+  SimplifiedDebts,
+  UserTotals,
+} from './contracts';
 
 /** Typed end to end through `hc<AppType>`: the user shape comes from the API Worker. */
 export type Me = InferResponseType<typeof api.api.me.$get>['data']['user'];
@@ -86,5 +94,22 @@ export const inviteQuery = (token: string) =>
   queryOptions({
     queryKey: ['invite', token],
     queryFn: () => apiFetch<InvitePreview>(`/api/invites/${token}`),
+    retry: false,
+  });
+
+export const groupSettlementsQuery = (groupId: string) =>
+  queryOptions({
+    queryKey: ['groups', groupId, 'settlements'],
+    queryFn: () =>
+      apiFetch<{ settlements: Settlement[]; pagination: Pagination }>(
+        `/api/settlements/group/${groupId}?limit=20`,
+      ),
+  });
+
+/** Admin only: the API answers 403 to other members. */
+export const groupInvitesQuery = (groupId: string) =>
+  queryOptions({
+    queryKey: ['groups', groupId, 'invites'],
+    queryFn: () => apiFetch<GroupInvite[]>(`/api/groups/${groupId}/invites`),
     retry: false,
   });

@@ -1,26 +1,16 @@
-import { getFeature, isAvailable } from '@bhaga/shared/features';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import {
-  ArrowDownLeft,
-  ArrowRight,
-  ArrowUpRight,
-  ChevronLeft,
-  HandCoins,
-  Plus,
-} from 'lucide-react';
-import { toast } from 'sonner';
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, HandCoins, Plus } from 'lucide-react';
 import { ExpensesTab } from '@/components/group-expenses';
 import { MembersTab } from '@/components/group-members';
 import { Avatar } from '@/components/avatar';
+import { SettleUp } from '@/components/settle-up';
 import { Band, Page } from '@/components/band';
-import { ComingSoonBadge } from '@/components/coming-soon';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorRow } from '@/components/error-row';
 import { useAddExpense } from '@/components/layout/add-expense-context';
 import { DirectionChip } from '@/components/money';
 import { PendingNotice } from '@/components/pending-notice';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton, RowsSkeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -158,7 +148,7 @@ function GroupPage() {
             <BalancesTab groupId={groupId} meId={meId} />
           </TabsContent>
           <TabsContent value="settle">
-            <SettleTab groupId={groupId} meId={meId} />
+            <SettleUp groupId={groupId} meId={meId} />
           </TabsContent>
           <TabsContent value="members">
             <MembersTab groupId={groupId} meId={meId} />
@@ -227,74 +217,6 @@ function BalancesTab({ groupId, meId }: { groupId: string; meId?: string }) {
           <DirectionChip net={b.net} />
         </li>
       ))}
-    </ul>
-  );
-}
-
-function SettleTab({ groupId, meId }: { groupId: string; meId?: string }) {
-  const t = useT();
-  const debts = useQuery(simplifiedDebtsQuery(groupId));
-  const settlements = getFeature('settlements');
-  const upiReady = isAvailable('upi-settle-up');
-
-  if (debts.isPending) return <RowsSkeleton label={t('settleUp')} rows={2} />;
-  if (debts.isError) {
-    return isPendingRoute(debts.error) ? (
-      <PendingNotice />
-    ) : (
-      <ErrorRow message={errorMessage(debts.error)} onRetry={() => void debts.refetch()} />
-    );
-  }
-  if (debts.data.simplifiedDebts.length === 0) {
-    return (
-      <EmptyState icon={HandCoins} title={t('settleEmptyTitle')} body={t('settleEmptyBody')} />
-    );
-  }
-
-  const name = (u: { userId: string; name: string }) => (u.userId === meId ? t('you') : u.name);
-
-  return (
-    <ul className="divide-y divide-line">
-      {debts.data.simplifiedDebts.map((d) => {
-        const mine = d.from.userId === meId;
-        return (
-          <li
-            key={`${d.from.userId}-${d.to.userId}`}
-            className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center"
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <Avatar name={d.from.name} image={d.from.image} size="sm" />
-              <span className="min-w-0 truncate font-medium">{name(d.from)}</span>
-              <span className="inline-flex shrink-0 items-center gap-1 text-sm text-kajal-muted">
-                <ArrowRight aria-hidden="true" className="size-4" />
-                <span className="sr-only">{t('pays')}</span>
-              </span>
-              <Avatar name={d.to.name} image={d.to.image} size="sm" />
-              <span className="min-w-0 truncate font-medium">{name(d.to)}</span>
-            </div>
-            <div className="flex items-center gap-2 sm:justify-end">
-              <span className="mr-auto font-display text-xl font-bold tabular sm:mr-2">
-                {formatINR(d.amount)}
-              </span>
-              {mine ? (
-                <Button variant="outline" size="sm" disabled={!upiReady} title={t('comingSoon')}>
-                  {t('payWithUpi')}
-                  {upiReady ? null : <ComingSoonBadge compact />}
-                </Button>
-              ) : null}
-              {settlements.status !== 'planned' ? (
-                <Button
-                  size="sm"
-                  onClick={() => toast(t('recordPayment'), { description: t('apiPending') })}
-                >
-                  {t('recordPayment')}
-                  {settlements.status === 'beta' ? <Badge tone="beta">{t('beta')}</Badge> : null}
-                </Button>
-              ) : null}
-            </div>
-          </li>
-        );
-      })}
     </ul>
   );
 }

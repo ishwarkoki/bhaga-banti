@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Link2Off } from 'lucide-react';
+import { Link2Off, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/avatar';
 import { Band, Page } from '@/components/band';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useT } from '@/i18n';
 import { apiFetch, errorMessage } from '@/lib/api';
+import { inviteProblem, type InviteProblem } from '@/lib/invite';
 import { inviteQuery } from '@/lib/queries';
 import { sessionQuery } from '@/lib/session';
 
@@ -38,8 +39,14 @@ function Invite() {
       await queryClient.invalidateQueries({ queryKey: ['groups'] });
       await navigate({ to: '/groups/$groupId', params: { groupId: group.id } });
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: (error) => {
+      // "Already a member" and "already used" get their own screen, not a toast.
+      const problem = inviteProblem(errorMessage(error));
+      if (problem === 'invalid') toast.error(errorMessage(error));
+    },
   });
+  const acceptProblem = accept.error ? inviteProblem(errorMessage(accept.error)) : undefined;
+  const problem = invite.isError ? inviteProblem(errorMessage(invite.error)) : acceptProblem;
 
   return (
     <div className="min-h-dvh">
@@ -59,6 +66,12 @@ function Invite() {
       <Page className="max-w-xl py-10">
         {invite.isPending ? (
           <Skeleton className="h-24 w-full" />
+        ) : problem && problem !== 'invalid' ? (
+          <InviteProblemState
+            problem={problem}
+            groupId={invite.data?.group.id}
+            signedIn={Boolean(session.data)}
+          />
         ) : invite.isError ? (
           <EmptyState
             icon={Link2Off}
@@ -101,5 +114,56 @@ function Invite() {
         )}
       </Page>
     </div>
+  );
+}
+
+const PROBLEM_COPY: Record<
+  Exclude<InviteProblem, 'invalid'>,
+  {
+    title:
+      | 'inviteExpiredTitle'
+      | 'inviteRevokedTitle'
+      | 'inviteUsedTitle'
+      | 'inviteAlreadyMemberTitle';
+    body: 'inviteExpiredBody' | 'inviteRevokedBody' | 'inviteUsedBody' | 'inviteAlreadyMemberBody';
+  }
+> = {
+  expired: { title: 'inviteExpiredTitle', body: 'inviteExpiredBody' },
+  revoked: { title: 'inviteRevokedTitle', body: 'inviteRevokedBody' },
+  used: { title: 'inviteUsedTitle', body: 'inviteUsedBody' },
+  alreadyMember: { title: 'inviteAlreadyMemberTitle', body: 'inviteAlreadyMemberBody' },
+};
+
+/** One screen per way an invite can fail, each saying what to do next. */
+export function InviteProblemState({
+  problem,
+  groupId,
+  signedIn,
+}: {
+  problem: Exclude<InviteProblem, 'invalid'>;
+  groupId?: string;
+  signedIn: boolean;
+}) {
+  const t = useT();
+  const copy = PROBLEM_COPY[problem];
+  return (
+    <EmptyState
+      icon={problem === 'alreadyMember' ? UserCheck : Link2Off}
+      title={t(copy.title)}
+      body={t(copy.body)}
+      action={
+        problem === 'alreadyMember' && groupId ? (
+          <Button asChild>
+            <Link to="/groups/$groupId" params={{ groupId }}>
+              {t('openGroup')}
+            </Link>
+          </Button>
+        ) : (
+          <Button asChild variant="outline">
+            <Link to={signedIn ? '/groups' : '/'}>{signedIn ? t('goToGroups') : t('appName')}</Link>
+          </Button>
+        )
+      }
+    />
   );
 }

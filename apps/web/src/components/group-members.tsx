@@ -1,15 +1,15 @@
 import { isAvailable } from '@bhaga/shared/features';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { Link2, UserMinus } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { UserMinus } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { useT } from '@/i18n';
-import { api, errorMessage, unwrap } from '@/lib/api';
+import { errorMessage } from '@/lib/api';
 import { useRemoveMember } from '@/lib/mutations';
 import { groupQuery, type GroupMember } from '@/lib/queries';
 import { isPendingRoute } from '@/lib/query-client';
 import { Avatar } from './avatar';
 import { ErrorRow } from './error-row';
+import { InvitePanel } from './invite-panel';
 import { PendingNotice } from './pending-notice';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -25,24 +25,6 @@ export function MembersTab({ groupId, meId }: { groupId: string; meId?: string }
   const group = useQuery(groupQuery(groupId));
   const removeMember = useRemoveMember(groupId);
   const [removing, setRemoving] = useState<GroupMember>();
-
-  const invite = useMutation({
-    mutationFn: async () => {
-      const data = await unwrap<{ invite: { inviteLink: string } }>(
-        await api.api.groups[':groupId'].invites.$post({ param: { groupId }, json: {} }),
-      );
-      return data.invite.inviteLink;
-    },
-    onSuccess: async (link) => {
-      if (navigator.share) {
-        await navigator.share({ title: group.data?.name, url: link }).catch(() => undefined);
-      } else {
-        await navigator.clipboard?.writeText(link).catch(() => undefined);
-        toast.success(t('inviteLinkCopied'), { description: link });
-      }
-    },
-    onError: (error) => toast.error(errorMessage(error)),
-  });
 
   if (group.isPending) return <RowsSkeleton label={t('members')} rows={3} />;
   if (group.isError) {
@@ -82,16 +64,7 @@ export function MembersTab({ groupId, meId }: { groupId: string; meId?: string }
         ))}
       </ul>
       {isAvailable('invites') ? (
-        <Button
-          variant="outline"
-          className="self-start"
-          disabled={invite.isPending}
-          onClick={() => invite.mutate()}
-        >
-          <Link2 aria-hidden="true" />
-          {t('inviteMembers')}
-          <Badge tone="beta">{t('beta')}</Badge>
-        </Button>
+        <InvitePanel groupId={groupId} groupName={group.data.name} isAdmin={iAmAdmin} />
       ) : null}
 
       <Sheet
