@@ -42,6 +42,14 @@ describe('openapi.json', () => {
     expect(body.requestBody.content['application/json'].schema.properties).toHaveProperty('amount');
   });
 
+  it('documents the CSV export response as text/csv', () => {
+    const op = spec.paths['/api/groups/{groupId}/export']!.get as unknown as {
+      responses: { 200: { content: Record<string, unknown> } };
+    };
+    expect(op.responses['200'].content).toHaveProperty('text/csv');
+    expect(op.responses['200'].content).not.toHaveProperty('application/json');
+  });
+
   it('serves the Scalar UI', async () => {
     const ui = await app.request('/api-docs', {}, { FRONTEND_URL: 'http://localhost' } as never);
     expect(ui.status).toBe(200);

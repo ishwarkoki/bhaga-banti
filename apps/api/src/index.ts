@@ -6,6 +6,7 @@ import type { AppEnv } from './env.js';
 import { notFound, onError } from './errors.js';
 import { rateLimit } from './middleware.js';
 import { expenseRoutes } from './routes/expenses.js';
+import { groupExportRoutes } from './routes/exports.js';
 import { groupRoutes } from './routes/groups.js';
 import { buildOpenApi } from './openapi.js';
 import { requestLogger } from './request-logger.js';
@@ -49,6 +50,7 @@ const routes = app
   .route('/api/groups', groupRoutes)
   .route('/api/groups', groupInviteRoutes)
   .route('/api/groups', groupBalanceRoutes)
+  .route('/api/groups', groupExportRoutes)
   .route('/api/balances', balanceRoutes)
   .route('/api/expenses', expenseRoutes)
   .route('/api/settlements', settlementRoutes)

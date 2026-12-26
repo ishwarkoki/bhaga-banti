@@ -28,8 +28,10 @@ interface Op {
   tag: string;
   body?: z.ZodType;
   query?: z.ZodType;
-  /** Describes the `data` payload of the success envelope. */
+  /** Describes the `data` payload of the success envelope (or the file for a download). */
   returns?: string;
+  /** A file download instead of the JSON success envelope. */
+  produces?: 'text/csv';
   public?: boolean;
 }
 
@@ -82,6 +84,12 @@ const OPS: Record<string, Op> = {
     body: updateExpenseSchema,
   },
   'DELETE /api/expenses/:id': { summary: 'Delete an expense (payer or admin)', tag: 'Expenses' },
+  'GET /api/groups/:groupId/export': {
+    summary: 'Download a group’s expenses as a CSV spreadsheet',
+    tag: 'Expenses',
+    produces: 'text/csv',
+    returns: 'CSV attachment with one row per expense (all expenses, newest first)',
+  },
 
   'GET /api/balances': { summary: 'My total balance across groups', tag: 'Balances' },
   'GET /api/groups/:groupId/balances': {
@@ -190,6 +198,19 @@ export function buildOpenApi(routes: RouteLike[]) {
       }
     }
 
+    const successResponse =
+      op?.produces === 'text/csv'
+        ? {
+            description: op.returns ?? 'File download',
+            content: { 'text/csv': { schema: { type: 'string' } } },
+          }
+        : {
+            description: op?.returns ? `Success. data: ${op.returns}` : 'Success',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
+            },
+          };
+
     (paths[openApiPath(r.path)] ??= {})[method.toLowerCase()] = {
       operationId: `${method.toLowerCase()}${r.path.replace(/[^A-Za-z0-9]+(.)?/g, (_, c?: string) => (c ?? '').toUpperCase())}`,
       summary: op?.summary ?? key,
@@ -205,12 +226,7 @@ export function buildOpenApi(routes: RouteLike[]) {
         : {}),
       ...(isPublic ? { security: [] } : {}),
       responses: {
-        '200': {
-          description: op?.returns ? `Success. data: ${op.returns}` : 'Success',
-          content: {
-            'application/json': { schema: { $ref: '#/components/schemas/SuccessEnvelope' } },
-          },
-        },
+        '200': successResponse,
         '400': envelopeError('Validation error'),
         ...(isPublic ? {} : { '401': envelopeError('Not signed in') }),
         '403': envelopeError('Forbidden'),
@@ -240,7 +256,7 @@ export function buildOpenApi(routes: RouteLike[]) {
         '',
         '**Authentication.** Better Auth cookie session: sign in via `/api/auth/sign-in/email`, then send the session cookie on every `/api/*` request.',
         '',
-        '**Envelopes.** Success: `{ "success": true, "data": {...}, "message"?: string }`. Error: `{ "success": false, "error": string, "message": string }`.',
+        '**Envelopes.** Success: `{ "success": true, "data": {...}, "message"?: string }`. Error: `{ "success": false, "error": string, "message": string }`. CSV export answers `text/csv` as an attachment instead of the success envelope.',
         '',
         '**Money.** Amounts are JSON numbers in rupees with at most 2 decimals (e.g. `199.99`), in requests and responses. Never strings, never paise. Percentages and shares are numbers too.',
       ].join('\n'),

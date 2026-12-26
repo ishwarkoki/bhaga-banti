@@ -1,6 +1,6 @@
 # Bhaga-Banti
 
-Bhaga-Banti (Odia: "sharing-dividing") is a Splitwise-style app for splitting shared expenses in rupees and settling up over UPI. It supports groups, equal/exact/percentage/share splits, simplified debts, settlements, email invites, and an English + Odia interface.
+Bhaga-Banti (Odia: "sharing-dividing") is a Splitwise-style app for splitting shared expenses in rupees and settling up over UPI. It supports groups, equal/exact/percentage/share splits, simplified debts, settlements, email invites, CSV exports, and an English + Odia interface.
 
 It runs entirely on Cloudflare: a Hono API Worker with D1 and Better Auth, and a Vite + React PWA served by a second Worker that forwards `/api/*` to the API over a service binding.
 

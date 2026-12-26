@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Plus, ReceiptIndianRupee } from 'lucide-react';
+import { Download, Plus, ReceiptIndianRupee } from 'lucide-react';
 import { useState } from 'react';
 import { useT } from '@/i18n';
 import { errorMessage } from '@/lib/api';
@@ -54,6 +54,14 @@ export function ExpensesTab({ groupId, meId }: { groupId: string; meId?: string 
 
   return (
     <>
+      <div className="flex items-center justify-end pb-2">
+        <Button asChild variant="outline" size="sm">
+          <a href={`/api/groups/${groupId}/export`} download>
+            <Download aria-hidden="true" />
+            {t('exportCsv')}
+          </a>
+        </Button>
+      </div>
       <ul className="divide-y divide-line">
         {expenses.data.expenses.map((expense) => {
           const myShare = expense.splits.find((s) => s.userId === meId)?.amount;

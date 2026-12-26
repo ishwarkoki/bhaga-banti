@@ -16,7 +16,7 @@ export const corsPolicy = createMiddleware<AppEnv>((c, next) =>
     credentials: true,
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],
-    exposeHeaders: ['x-request-id'],
+    exposeHeaders: ['x-request-id', 'content-disposition'],
     maxAge: 600,
   })(c, next),
 );
