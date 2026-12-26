@@ -280,6 +280,32 @@ export function useCreateGroup(me: Actor | undefined) {
   });
 }
 
+export function useArchiveGroup(groupId: string) {
+  const queryClient = useQueryClient();
+  const t = useT();
+  return useMutation({
+    mutationFn: async (archived: boolean) =>
+      unwrap<{ id: string; isArchived: string | null }>(
+        archived
+          ? await api.api.groups[':id'].archive.$post({ param: { id: groupId } })
+          : await api.api.groups[':id'].archive.$delete({ param: { id: groupId } }),
+      ),
+    onSuccess: (group) => {
+      // The response is the bare group row; keep the cached detail's members intact.
+      queryClient.setQueryData<Group>(groupQuery(groupId).queryKey, (old) =>
+        old ? { ...old, isArchived: group.isArchived } : old,
+      );
+      toast.success(t(group.isArchived === 'true' ? 'groupArchived' : 'groupRestored'));
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['groups'] }),
+        queryClient.invalidateQueries({ queryKey: ['balances'] }),
+      ]),
+  });
+}
+
 export function useRemoveMember(groupId: string) {
   const queryClient = useQueryClient();
   const t = useT();

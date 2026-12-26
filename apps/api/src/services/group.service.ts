@@ -1,4 +1,4 @@
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { groupMembers, groups, users } from '@bhaga/db';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@bhaga/shared/constants';
 import type { CreateGroupInput, UpdateGroupInput } from '@bhaga/shared/validators';
@@ -88,32 +88,64 @@ export class GroupService {
     return { success: true as const, data: group };
   }
 
-  static async getUserGroups(userId: string, page = 1, limit = 20) {
-    const userGroups = await db.query.groupMembers.findMany({
-      where: eq(groupMembers.userId, userId),
-      ...byInsertion,
-      with: {
-        group: {
+  static async getUserGroups(userId: string, page = 1, limit = 20, archived = false) {
+    const where = and(
+      eq(groupMembers.userId, userId),
+      eq(groups.isArchived, archived ? 'true' : 'false'),
+    );
+    const rows = await db
+      .select({ groupId: groups.id })
+      .from(groupMembers)
+      .innerJoin(groups, eq(groups.id, groupMembers.groupId))
+      .where(where)
+      .orderBy(sql`${groupMembers}.rowid`)
+      .limit(limit)
+      .offset((page - 1) * limit);
+    const [{ total }] = await db
+      .select({ total: count() })
+      .from(groupMembers)
+      .innerJoin(groups, eq(groups.id, groupMembers.groupId))
+      .where(where);
+
+    const ids = rows.map((row) => row.groupId);
+    const userGroups = ids.length
+      ? await db.query.groups.findMany({
+          where: inArray(groups.id, ids),
           with: {
             members: { ...byInsertion, with: { user: { columns: userColumns } } },
             creator: { columns: { id: true, name: true, email: true } },
           },
-        },
-      },
-      limit,
-      offset: (page - 1) * limit,
-    });
-    const [{ total }] = await db
-      .select({ total: count() })
-      .from(groupMembers)
-      .where(eq(groupMembers.userId, userId));
+        })
+      : [];
+    const byId = new Map(userGroups.map((group) => [group.id, group]));
 
     return {
       success: true as const,
       data: {
-        groups: userGroups.map((membership) => membership.group),
+        // Restore membership order, which decides the list order.
+        groups: ids.flatMap((id) => {
+          const group = byId.get(id);
+          return group ? [group] : [];
+        }),
         pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       },
+    };
+  }
+
+  /** Archive or restore a group (admin only). History and expenses stay untouched. */
+  static async setGroupArchived(groupId: string, userId: string, archived: boolean) {
+    await GroupService.assertAccess(groupId, userId, { admin: true });
+    const [updatedGroup] = await db
+      .update(groups)
+      .set({ isArchived: archived ? 'true' : 'false', updatedAt: new Date() })
+      .where(eq(groups.id, groupId))
+      .returning();
+    return {
+      success: true as const,
+      data: updatedGroup,
+      message: archived
+        ? 'Group archived successfully / ଗୋଷ୍ଠୀ ସଫଳତାର ସହ ଅଭିଲେଖିତ ହେଲା'
+        : 'Group restored successfully / ଗୋଷ୍ଠୀ ସଫଳତାର ସହ ପୁନଃସ୍ଥାପିତ ହେଲା',
     };
   }
 

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { ChevronRight, Plus, UsersRound } from 'lucide-react';
+import { Archive, ChevronDown, ChevronRight, Plus, UsersRound } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { Avatar } from '@/components/avatar';
 import { Band, BandTitle, Page } from '@/components/band';
@@ -8,16 +8,23 @@ import { EmptyState } from '@/components/empty-state';
 import { ErrorRow } from '@/components/error-row';
 import { DirectionChip } from '@/components/money';
 import { PendingNotice } from '@/components/pending-notice';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { RowsSkeleton } from '@/components/ui/skeleton';
 import { useT } from '@/i18n';
 import { errorMessage } from '@/lib/api';
+import { cn } from '@/lib/cn';
 
 import { isPendingRoute } from '@/lib/query-client';
 import { useCreateGroup } from '@/lib/mutations';
-import { groupsQuery, userTotalsQuery, type GroupListItem } from '@/lib/queries';
+import {
+  archivedGroupsQuery,
+  groupsQuery,
+  userTotalsQuery,
+  type GroupListItem,
+} from '@/lib/queries';
 import { sessionQuery } from '@/lib/session';
 
 type Search = { new?: boolean };
@@ -29,6 +36,7 @@ export const Route = createFileRoute('/_app/groups/')({
   loader: ({ context }) => {
     // Prefetch (also on hover/intent); the page renders skeletons until data arrives.
     void context.queryClient.prefetchQuery(groupsQuery);
+    void context.queryClient.prefetchQuery(archivedGroupsQuery);
     void context.queryClient.prefetchQuery(userTotalsQuery);
   },
   component: Groups,
@@ -39,10 +47,14 @@ function Groups() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const groups = useQuery(groupsQuery);
+  const archived = useQuery(archivedGroupsQuery);
   const totals = useQuery(userTotalsQuery);
+  const [showArchived, setShowArchived] = useState(false);
   const setCreating = (open: boolean) =>
     void navigate({ search: open ? { new: true } : {}, replace: true });
 
+  const activeGroups = groups.data?.groups ?? [];
+  const archivedGroups = archived.data?.groups ?? [];
   const balanceOf = (groupId: string) =>
     totals.data?.groupBalances.find((g) => g.groupId === groupId)?.balance;
 
@@ -70,7 +82,7 @@ function Groups() {
           ) : (
             <ErrorRow message={errorMessage(groups.error)} onRetry={() => void groups.refetch()} />
           )
-        ) : groups.data.groups.length === 0 ? (
+        ) : activeGroups.length === 0 && archivedGroups.length === 0 ? (
           <EmptyState
             icon={UsersRound}
             title={t('groupsEmptyTitle')}
@@ -83,11 +95,44 @@ function Groups() {
             }
           />
         ) : (
-          <ul className="divide-y divide-line">
-            {groups.data.groups.map((group) => (
-              <GroupRow key={group.id} group={group} balance={balanceOf(group.id)} />
-            ))}
-          </ul>
+          <>
+            {activeGroups.length > 0 ? (
+              <ul className="divide-y divide-line">
+                {activeGroups.map((group) => (
+                  <GroupRow key={group.id} group={group} balance={balanceOf(group.id)} />
+                ))}
+              </ul>
+            ) : null}
+            {archivedGroups.length > 0 ? (
+              <section className="mt-6 border-t border-line pt-2">
+                <button
+                  type="button"
+                  aria-expanded={showArchived}
+                  onClick={() => setShowArchived((open) => !open)}
+                  className="-mx-2 flex min-h-tap w-[calc(100%+1rem)] items-center gap-2 rounded-control px-2 text-left text-sm font-semibold text-kajal-muted hover:bg-kajal/4 hover:text-kajal"
+                >
+                  <Archive aria-hidden="true" className="size-4 shrink-0" />
+                  <span className="flex-1">
+                    {t('archivedCount', { count: archivedGroups.length })}
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={cn(
+                      'size-5 shrink-0 transition-transform',
+                      showArchived && 'rotate-180',
+                    )}
+                  />
+                </button>
+                {showArchived ? (
+                  <ul className="divide-y divide-line">
+                    {archivedGroups.map((group) => (
+                      <GroupRow key={group.id} group={group} archived />
+                    ))}
+                  </ul>
+                ) : null}
+              </section>
+            ) : null}
+          </>
         )}
       </Page>
 
@@ -103,7 +148,15 @@ function Groups() {
   );
 }
 
-function GroupRow({ group, balance }: { group: GroupListItem; balance?: number }) {
+function GroupRow({
+  group,
+  balance,
+  archived = false,
+}: {
+  group: GroupListItem;
+  balance?: number;
+  archived?: boolean;
+}) {
   const t = useT();
   const shown = group.members.slice(0, 2);
   return (
@@ -125,8 +178,9 @@ function GroupRow({ group, balance }: { group: GroupListItem; balance?: number }
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-display text-lg font-bold">{group.name}</span>
-          <span className="text-sm text-kajal-muted">
-            {t('membersCount', { count: group.members.length })}
+          <span className="flex min-w-0 items-center gap-2 text-sm text-kajal-muted">
+            <span className="truncate">{t('membersCount', { count: group.members.length })}</span>
+            {archived ? <Badge>{t('archived')}</Badge> : null}
           </span>
         </span>
         {balance !== undefined ? <DirectionChip net={balance} /> : null}

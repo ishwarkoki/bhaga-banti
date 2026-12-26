@@ -2,9 +2,9 @@ import { Hono } from 'hono';
 import {
   addMemberByIdSchema,
   createGroupSchema,
+  groupListQuerySchema,
   groupMemberParamSchema,
   idParamSchema,
-  paginationSchema,
   updateGroupSchema,
 } from '@bhaga/shared/validators';
 import { sendEmail } from '../email.js';
@@ -24,9 +24,11 @@ export const groupRoutes = new Hono<AppEnv>()
     const result = await GroupService.createGroup(c.var.user.id, c.req.valid('json'));
     return c.json(result, 201);
   })
-  .get('/', validate('query', paginationSchema), async (c) => {
-    const { page, limit } = c.req.valid('query');
-    return c.json(await GroupService.getUserGroups(c.var.user.id, page, limit));
+  .get('/', validate('query', groupListQuerySchema), async (c) => {
+    const { page, limit, archived } = c.req.valid('query');
+    return c.json(
+      await GroupService.getUserGroups(c.var.user.id, page, limit, archived === 'true'),
+    );
   })
   .get('/:id', validate('param', idParamSchema), async (c) => {
     return c.json(await GroupService.getGroupById(c.req.valid('param').id, c.var.user.id));
@@ -41,6 +43,16 @@ export const groupRoutes = new Hono<AppEnv>()
   })
   .delete('/:id', validate('param', idParamSchema), async (c) => {
     return c.json(await GroupService.deleteGroup(c.req.valid('param').id, c.var.user.id));
+  })
+  .post('/:id/archive', validate('param', idParamSchema), async (c) => {
+    return c.json(
+      await GroupService.setGroupArchived(c.req.valid('param').id, c.var.user.id, true),
+    );
+  })
+  .delete('/:id/archive', validate('param', idParamSchema), async (c) => {
+    return c.json(
+      await GroupService.setGroupArchived(c.req.valid('param').id, c.var.user.id, false),
+    );
   })
   .get('/:id/members', validate('param', idParamSchema), async (c) => {
     const { id } = c.req.valid('param');

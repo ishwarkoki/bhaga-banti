@@ -1,10 +1,10 @@
 import { isAvailable } from '@bhaga/shared/features';
 import { useQuery } from '@tanstack/react-query';
-import { UserMinus } from 'lucide-react';
+import { Archive, RotateCcw, UserMinus } from 'lucide-react';
 import { useState } from 'react';
 import { useT } from '@/i18n';
 import { errorMessage } from '@/lib/api';
-import { useRemoveMember } from '@/lib/mutations';
+import { useArchiveGroup, useRemoveMember } from '@/lib/mutations';
 import { groupQuery, type GroupMember } from '@/lib/queries';
 import { isPendingRoute } from '@/lib/query-client';
 import { Avatar } from './avatar';
@@ -24,6 +24,7 @@ export function MembersTab({ groupId, meId }: { groupId: string; meId?: string }
   const t = useT();
   const group = useQuery(groupQuery(groupId));
   const removeMember = useRemoveMember(groupId);
+  const archiveGroup = useArchiveGroup(groupId);
   const [removing, setRemoving] = useState<GroupMember>();
 
   if (group.isPending) return <RowsSkeleton label={t('members')} rows={3} />;
@@ -36,6 +37,7 @@ export function MembersTab({ groupId, meId }: { groupId: string; meId?: string }
   }
 
   const iAmAdmin = group.data.members.some((m) => m.userId === meId && m.role === 'admin');
+  const isArchived = group.data.isArchived === 'true';
 
   return (
     <div className="flex flex-col gap-2">
@@ -65,6 +67,23 @@ export function MembersTab({ groupId, meId }: { groupId: string; meId?: string }
       </ul>
       {isAvailable('invites') ? (
         <InvitePanel groupId={groupId} groupName={group.data.name} isAdmin={iAmAdmin} />
+      ) : null}
+      {iAmAdmin ? (
+        <section
+          aria-label={t('archiveGroup')}
+          className="mt-2 flex flex-col items-start gap-2 border-t border-line pt-4"
+        >
+          <h2 className="font-display text-lg font-bold">{t('archiveGroup')}</h2>
+          <p className="text-sm text-kajal-muted">{t('archiveGroupHint')}</p>
+          <Button
+            variant="outline"
+            disabled={archiveGroup.isPending}
+            onClick={() => archiveGroup.mutate(!isArchived)}
+          >
+            {isArchived ? <RotateCcw aria-hidden="true" /> : <Archive aria-hidden="true" />}
+            {isArchived ? t('restoreGroup') : t('archiveGroup')}
+          </Button>
+        </section>
       ) : null}
 
       <Sheet

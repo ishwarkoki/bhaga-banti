@@ -69,6 +69,13 @@ export const FEATURES: readonly Feature[] = [
     apiRoutes: ['GET /api/groups/:groupId/export'],
   },
   {
+    id: 'group-archive',
+    label: 'Archive a group',
+    description: 'Hide a finished trip without deleting its history.',
+    status: 'live',
+    apiRoutes: ['POST /api/groups/:id/archive', 'DELETE /api/groups/:id/archive'],
+  },
+  {
     id: 'members',
     label: 'Group members',
     description: 'Add and remove people, with admins who can manage the group.',
@@ -165,13 +172,6 @@ export const FEATURES: readonly Feature[] = [
     id: 'multi-currency',
     label: 'Multiple currencies',
     description: 'Add expenses in other currencies for trips abroad.',
-    status: 'planned',
-    apiRoutes: [],
-  },
-  {
-    id: 'group-archive',
-    label: 'Archive a group',
-    description: 'Hide a finished trip without deleting its history.',
     status: 'planned',
     apiRoutes: [],
   },

@@ -5,6 +5,7 @@ import {
   createGroupSchema,
   createInviteSchema,
   createSettlementSchema,
+  groupListQuerySchema,
   paginationSchema,
   updateExpenseSchema,
   updateGroupSchema,
@@ -48,9 +49,9 @@ const OPS: Record<string, Op> = {
 
   'POST /api/groups': { summary: 'Create a group', tag: 'Groups', body: createGroupSchema },
   'GET /api/groups': {
-    summary: 'List my groups (paginated)',
+    summary: 'List my groups (active by default; archived=true lists archived groups)',
     tag: 'Groups',
-    query: paginationSchema,
+    query: groupListQuerySchema,
   },
   'GET /api/groups/:id': { summary: 'Get a group', tag: 'Groups' },
   'PUT /api/groups/:id': {
@@ -59,6 +60,8 @@ const OPS: Record<string, Op> = {
     body: updateGroupSchema,
   },
   'DELETE /api/groups/:id': { summary: 'Delete a group (admin)', tag: 'Groups' },
+  'POST /api/groups/:id/archive': { summary: 'Archive a group (admin)', tag: 'Groups' },
+  'DELETE /api/groups/:id/archive': { summary: 'Restore an archived group (admin)', tag: 'Groups' },
   'GET /api/groups/:id/members': { summary: 'List group members', tag: 'Groups' },
   'POST /api/groups/:id/members': {
     summary: 'Add a member by user id (admin)',

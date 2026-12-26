@@ -48,6 +48,14 @@ export const groupsQuery = queryOptions({
     unwrap<GroupListResponse['data']>(await api.api.groups.$get({ query: { limit: '100' } })),
 });
 
+export const archivedGroupsQuery = queryOptions({
+  queryKey: ['groups', 'archived'],
+  queryFn: async () =>
+    unwrap<GroupListResponse['data']>(
+      await api.api.groups.$get({ query: { limit: '100', archived: 'true' } }),
+    ),
+});
+
 export const groupQuery = (groupId: string) =>
   queryOptions({
     queryKey: ['groups', groupId],
