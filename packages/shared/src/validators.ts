@@ -23,12 +23,6 @@ export const groupMemberParamSchema = z.object({
   userId: userIdSchema,
 });
 
-/**
- * Better Auth user ids are 32-char alphanumeric strings, not UUIDs: never validate a user id
- * with `uuidSchema`.
- */
-export const userIdSchema = z.string().trim().min(1).max(255);
-
 // Pagination schema
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
