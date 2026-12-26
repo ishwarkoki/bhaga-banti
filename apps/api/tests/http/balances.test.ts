@@ -6,6 +6,7 @@ import {
   createGroup,
   seedGroup,
   createUser,
+  isHono,
   seedSettlement,
   snap,
   verbs,
@@ -115,6 +116,13 @@ describe('GET /api/groups/:groupId/balances', () => {
     });
     const res = await http.get(`/api/groups/${groupId}/balances`, alice.id);
     const balances = res.body.data.balances as Balance[];
+    if (isHono()) {
+      // FIXED in Hono: integer paise, so paid/owes are exact.
+      expect(byUser(balances, bob.id).paid).toBe(0.3);
+      expect(byUser(balances, alice.id).owes).toBe(0.15);
+      expect(byUser(balances, alice.id).net).toBe(-0.15);
+      return;
+    }
     expect(byUser(balances, bob.id).paid).toBe(0.30000000000000004);
     expect(byUser(balances, alice.id).owes).toBe(0.15000000000000002);
     expect(byUser(balances, alice.id).net).toBe(-0.15);
@@ -219,9 +227,16 @@ describe('GET /api/groups/:groupId/balances', () => {
       await seedSettlement({ groupId, fromUserId: carol.id, toUserId: alice.id, amount: '4.00' });
       const res = await http.get(`/api/groups/${groupId}/balances`, alice.id);
       const balances = res.body.data.balances as Balance[];
+      const sum = balances.reduce((acc, b) => acc + b.net, 0);
+      if (isHono()) {
+        // FIXED in Hono: the settlement is applied to both sides, so nets sum to 0.
+        expect(byUser(balances, carol.id)).toMatchObject({ paid: 4, owes: 0, net: 4 });
+        expect(byUser(balances, alice.id).net).toBe(1);
+        expect(sum).toBe(0);
+        return;
+      }
       expect(balances.map((b) => b.userId)).not.toContain(carol.id);
       expect(byUser(balances, alice.id).net).toBe(1);
-      const sum = balances.reduce((acc, b) => acc + b.net, 0);
       expect(sum).toBe(-4);
     });
   });
@@ -234,7 +249,8 @@ describe('GET /api/groups/:groupId/balances', () => {
 
   it('unknown group -> 403 (not 404)', async () => {
     const res = await http.get(`/api/groups/${UNKNOWN_UUID}/balances`, alice.id);
-    expect(res.status).toBe(403);
+    // FIXED in Hono: 404 (existence is checked before membership).
+    expect(res.status).toBe(isHono() ? 404 : 403);
   });
 
   it('400 for a malformed group id', async () => {
@@ -317,7 +333,9 @@ describe('GET /api/groups/:groupId/simplify', () => {
   });
 
   it('unknown group -> 403 (not 404)', async () => {
-    expect((await http.get(`/api/groups/${UNKNOWN_UUID}/simplify`, alice.id)).status).toBe(403);
+    // FIXED in Hono: 404 (existence is checked before membership).
+    const res = await http.get(`/api/groups/${UNKNOWN_UUID}/simplify`, alice.id);
+    expect(res.status).toBe(isHono() ? 404 : 403);
   });
 
   it('400 for a malformed group id', async () => {

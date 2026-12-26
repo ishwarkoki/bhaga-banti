@@ -156,3 +156,59 @@ export function formatIndianNumber(num: number): string {
   });
   return formatter.format(num);
 }
+
+/** Integer-paise input for {@link simplifyDebtsPaise}. */
+export interface PaiseBalance {
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userImage?: string | null;
+  /** Positive = owed to them, negative = they owe. Integer paise. */
+  amountPaise: number;
+}
+
+export interface PaiseTransaction {
+  from: Transaction['from'];
+  to: Transaction['to'];
+  amountPaise: number;
+}
+
+/**
+ * Integer-paise variant of {@link simplifyDebts}: same greedy largest-debtor /
+ * largest-creditor matching, but exact (no epsilon), so the transfers preserve every
+ * net balance to the paisa. Input order breaks ties, as in the float version.
+ */
+export function simplifyDebtsPaise(balances: PaiseBalance[]): PaiseTransaction[] {
+  if (!balances || balances.length < 2) return [];
+
+  const creditors = balances.filter((b) => b.amountPaise > 0).map((b) => ({ ...b }));
+  const debtors = balances
+    .filter((b) => b.amountPaise < 0)
+    .map((b) => ({ ...b, amountPaise: -b.amountPaise }));
+
+  // Array.prototype.sort is stable, so equal amounts keep input order.
+  creditors.sort((a, b) => b.amountPaise - a.amountPaise);
+  debtors.sort((a, b) => b.amountPaise - a.amountPaise);
+
+  const party = (b: PaiseBalance) => ({
+    userId: b.userId,
+    name: b.userName,
+    email: b.userEmail,
+    image: b.userImage,
+  });
+
+  const transactions: PaiseTransaction[] = [];
+  let ci = 0;
+  let di = 0;
+  while (ci < creditors.length && di < debtors.length) {
+    const creditor = creditors[ci];
+    const debtor = debtors[di];
+    const amountPaise = Math.min(creditor.amountPaise, debtor.amountPaise);
+    transactions.push({ from: party(debtor), to: party(creditor), amountPaise });
+    creditor.amountPaise -= amountPaise;
+    debtor.amountPaise -= amountPaise;
+    if (creditor.amountPaise === 0) ci++;
+    if (debtor.amountPaise === 0) di++;
+  }
+  return transactions;
+}
