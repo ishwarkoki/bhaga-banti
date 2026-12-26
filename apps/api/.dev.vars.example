@@ -1,8 +1,13 @@
 # Copy to .dev.vars (gitignored) for `wrangler dev`. Dummy values only here.
+# Required: random string of 32+ characters.
 BETTER_AUTH_SECRET=change-me-to-a-random-32-plus-character-string
+# BETTER_AUTH_URL and FRONTEND_URL default to localhost in wrangler.jsonc `vars`;
+# uncomment to override locally (e.g. testing on a phone via LAN or a tunnel).
+# BETTER_AUTH_URL=http://localhost:8787
+# FRONTEND_URL=http://localhost:5173
 # Optional: Google sign-in is enabled only when both are set.
 # GOOGLE_CLIENT_ID=
 # GOOGLE_CLIENT_SECRET=
-# Optional: without it emails are logged instead of sent.
+# Optional: without RESEND_API_KEY emails are logged instead of sent.
 # RESEND_API_KEY=re_xxxxxxxx
 # EMAIL_FROM=Bhaga-Banti <noreply@example.com>

@@ -1,0 +1,84 @@
+name: Preview
+
+# Uploads a non-production version of each Worker per pull request and comments the URLs.
+# Previews use the production D1 database and never run migrations, so they are skipped for
+# forks (no secrets). The web preview talks to the currently deployed API Worker.
+on:
+  pull_request:
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview:
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Upload API preview version
+        id: api
+        working-directory: apps/api
+        run: |
+          pnpm exec wrangler versions upload --preview-alias "pr-${{ github.event.number }}" | tee "$RUNNER_TEMP/api.log"
+          echo "url=$(grep -oE 'https://[^ ]+workers\.dev' "$RUNNER_TEMP/api.log" | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Build web app
+        run: pnpm --filter @bhaga/web build
+
+      - name: Upload web preview version
+        id: web
+        working-directory: apps/web
+        run: |
+          pnpm exec wrangler versions upload --preview-alias "pr-${{ github.event.number }}" | tee "$RUNNER_TEMP/web.log"
+          echo "url=$(grep -oE 'https://[^ ]+workers\.dev' "$RUNNER_TEMP/web.log" | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Comment preview URLs
+        uses: actions/github-script@v7
+        env:
+          API_URL: ${{ steps.api.outputs.url }}
+          WEB_URL: ${{ steps.web.outputs.url }}
+        with:
+          script: |
+            const marker = '<!-- bhaga-preview -->';
+            const body = [
+              marker,
+              '**Preview deployed**',
+              '',
+              `- Web: ${process.env.WEB_URL}`,
+              `- API docs: ${process.env.API_URL}/api-docs`,
+              '',
+              'Previews share the production D1 database; migrations run only on merge to main.',
+            ].join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
