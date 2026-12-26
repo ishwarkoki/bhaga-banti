@@ -1,17 +1,16 @@
-import { isAvailable } from '@bhaga/shared/features';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { LogOut, Map as MapIcon, Pencil } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { LogOut, Map as MapIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/avatar';
 import { Band, Page } from '@/components/band';
-import { ComingSoonBadge } from '@/components/coming-soon';
+import { ProfileForm } from '@/components/profile-form';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LOCALES, useI18n, type MessageKey } from '@/i18n';
+import { LOCALES, useI18n, type Locale, type MessageKey } from '@/i18n';
 import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/cn';
+import { useUpdateProfile } from '@/lib/mutations';
 import { meQuery } from '@/lib/queries';
 import { sessionQuery } from '@/lib/session';
 import { useTheme, type ThemeChoice } from '@/lib/theme';
@@ -35,7 +34,14 @@ function Account() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const user = me.data ?? session.data?.user;
-  const canEdit = isAvailable('profile-editing');
+  const update = useUpdateProfile({ silent: true });
+
+  /** Local pref first so the UI flips at once; the server copy follows, reverting on error. */
+  function changeLanguage(next: Locale) {
+    const previous = locale;
+    setLocale(next);
+    update.mutate({ preferredLanguage: next }, { onError: () => setLocale(previous) });
+  }
 
   async function signOut() {
     await authClient.signOut();
@@ -75,7 +81,7 @@ function Account() {
             label={t('language')}
             value={locale}
             options={LOCALES.map((l) => ({ id: l.id, label: l.label }))}
-            onChange={(id) => setLocale(id as typeof locale)}
+            onChange={(id) => changeLanguage(id as Locale)}
           />
           <Segmented
             label={t('theme')}
@@ -85,23 +91,15 @@ function Account() {
           />
         </section>
 
-        <section aria-labelledby="profile" className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="profile" className="text-xl font-bold">
-              {t('profile')}
-            </h2>
-            <Button variant="outline" size="sm" disabled={!canEdit} aria-disabled={!canEdit}>
-              <Pencil aria-hidden="true" />
-              {t('editProfile')}
-              {canEdit ? null : <ComingSoonBadge compact />}
-            </Button>
-          </div>
-          <dl className="divide-y divide-line border-y border-line">
-            <Row label={t('email')}>{user?.email}</Row>
-            <Row label={t('upiId')}>{me.data?.upiId ?? t('notSet')}</Row>
-            <Row label={t('phone')}>{me.data?.phone ?? t('notSet')}</Row>
-            <Row label={t('timezone')}>{me.data?.timezone ?? 'Asia/Kolkata'}</Row>
-          </dl>
+        <section aria-labelledby="profile" className="flex flex-col gap-4">
+          <h2 id="profile" className="text-xl font-bold">
+            {t('profile')}
+          </h2>
+          {me.data ? (
+            <ProfileForm key={me.data.id + me.data.name} user={me.data} />
+          ) : (
+            <Skeleton className="h-72 w-full" />
+          )}
         </section>
 
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -118,15 +116,6 @@ function Account() {
         </div>
       </Page>
     </>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-h-14 items-center justify-between gap-4 py-3">
-      <dt className="text-kajal-muted">{label}</dt>
-      <dd className="min-w-0 truncate text-right font-medium">{children}</dd>
-    </div>
   );
 }
 

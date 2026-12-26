@@ -86,6 +86,12 @@ export const ERROR_MESSAGES = {
   NOT_A_MEMBER: 'User is not a member of this group / ବ୍ୟବହାରକାରୀ ଏହି ଗ୍ରୁପ୍ ର ସଦସ୍ୟ ନୁହଁନ୍ତି',
   USER_NOT_FOUND: 'User not found / ବ୍ୟବହାରକାରୀ ମିଳିଲେ ନାହିଁ',
 
+  // Profile
+  INVALID_UPI_ID: 'Enter a UPI ID like name@bank / name@bank ଭଳି UPI ID ଦିଅନ୍ତୁ',
+  INVALID_TIMEZONE: 'Unknown time zone / ଅଜଣା ସମୟ ମଣ୍ଡଳ',
+  INVALID_PHONE: 'Enter a valid phone number / ଏକ ବୈଧ ଫୋନ୍ ନମ୍ବର ଦିଅନ୍ତୁ',
+  EMPTY_PROFILE_UPDATE: 'Nothing to update / ବଦଳାଇବାକୁ କିଛି ନାହିଁ',
+
   // Expenses
   INVALID_DECIMALS:
     'Amounts allow at most 2 decimal places / ପରିମାଣରେ ସର୍ବାଧିକ ୨ ଦଶମିକ ଅଙ୍କ ଅନୁମୋଦିତ',

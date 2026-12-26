@@ -210,6 +210,13 @@ export const en = {
   inviteAlreadyMemberTitle: 'You are already in this group',
   inviteAlreadyMemberBody: 'Nothing to do. Open the group to see expenses.',
   openGroup: 'Open group',
+  profileSaved: 'Profile saved',
+  nameRequired: 'Enter your name.',
+  phoneInvalid: 'Enter a valid phone number.',
+  upiInvalid: 'Use the form name@bank, for example asha@okhdfc.',
+  upiHint: 'Friends can pay you straight from the settle-up screen.',
+  phoneHint: 'Optional. Include the country code.',
+  timezoneHint: 'Used to date your expenses.',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -421,6 +428,13 @@ export const or: Record<MessageKey, string> = {
   inviteAlreadyMemberTitle: 'ଆପଣ ପୂର୍ବରୁ ଏହି ଗୋଷ୍ଠୀରେ ଅଛନ୍ତି',
   inviteAlreadyMemberBody: 'କିଛି କରିବାକୁ ନାହିଁ। ଖର୍ଚ୍ଚ ଦେଖିବାକୁ ଗୋଷ୍ଠୀ ଖୋଲନ୍ତୁ।',
   openGroup: 'ଗୋଷ୍ଠୀ ଖୋଲନ୍ତୁ',
+  profileSaved: 'ପ୍ରୋଫାଇଲ୍ ସେଭ୍ ହେଲା',
+  nameRequired: 'ଆପଣଙ୍କ ନାମ ଲେଖନ୍ତୁ।',
+  phoneInvalid: 'ଏକ ବୈଧ ଫୋନ୍ ନମ୍ବର ଲେଖନ୍ତୁ।',
+  upiInvalid: 'name@bank ଭଳି ଲେଖନ୍ତୁ, ଯେପରି asha@okhdfc।',
+  upiHint: 'ସାଙ୍ଗମାନେ ସେଟଲ୍-ଅପ୍ ପରଦାରୁ ସିଧା ଆପଣଙ୍କୁ ଦେଇପାରିବେ।',
+  phoneHint: 'ଇଚ୍ଛାଧୀନ। ଦେଶ କୋଡ୍ ସହିତ ଲେଖନ୍ତୁ।',
+  timezoneHint: 'ଆପଣଙ୍କ ଖର୍ଚ୍ଚର ତାରିଖ ପାଇଁ ବ୍ୟବହୃତ।',
 };
 
 export const dictionaries = { en, or } as const;
