@@ -1,4 +1,5 @@
 import { splitEqual } from '@bhaga/shared/calculations';
+import { fromPaise, percentToBasisPoints, sharesToHundredths, toPaise } from '@bhaga/shared/money';
 
 export type SplitType = 'equal' | 'exact' | 'percentage' | 'shares';
 
@@ -11,8 +12,20 @@ export type SplitResult = {
   valid: boolean;
 };
 
-const toPaise = (rupees: number) => Math.round(rupees * 100);
-const toRupees = (paise: number) => paise / 100;
+const toRupees = fromPaise;
+
+/** Keep what a person types to a plain number with at most two decimals (the API rejects more). */
+export function sanitizeDecimal(text: string): string {
+  const cleaned = text.replace(/[^\d.]/g, '');
+  return /^\d*\.?\d{0,2}/.exec(cleaned)?.[0] ?? '';
+}
+
+/** Parse sanitized text; empty or unparsable text is `undefined`. */
+export function parseDecimal(text: string | undefined): number | undefined {
+  if (!text) return undefined;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : undefined;
+}
 
 /** Spread `totalPaise` by integer weights; leftover paise go to the first people. */
 function byWeights(totalPaise: number, weights: number[]): number[] {
@@ -63,11 +76,9 @@ export function computeSplits(
 
   if (type === 'percentage') {
     const pcts = userIds.map((id) => values[id] ?? 0);
-    const totalPct = Math.round(pcts.reduce((a, b) => a + b, 0) * 100) / 100;
-    const paise = byWeights(
-      toPaise(amount),
-      pcts.map((p) => Math.round(p * 100)),
-    );
+    const basis = pcts.map(percentToBasisPoints);
+    const totalPct = basis.reduce((a, b) => a + b, 0) / 100;
+    const paise = byWeights(toPaise(amount), basis);
     return {
       lines: userIds
         .map((userId, i) => ({ userId, amount: toRupees(paise[i]!), percentage: pcts[i] }))
@@ -80,7 +91,7 @@ export function computeSplits(
   const shares = userIds.map((id) => values[id] ?? 1);
   const paise = byWeights(
     toPaise(amount),
-    shares.map((s) => Math.max(0, Math.round(s * 100))),
+    shares.map((s) => Math.max(0, sharesToHundredths(s))),
   );
   const lines = userIds
     .map((userId, i) => ({ userId, amount: toRupees(paise[i]!), shares: shares[i] }))

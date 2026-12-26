@@ -1,0 +1,289 @@
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { toast } from 'sonner';
+import { useT } from '@/i18n';
+import { api, errorMessage, unwrap } from './api';
+import {
+  groupExpensesQuery,
+  groupQuery,
+  groupsQuery,
+  type Expense,
+  type Group,
+  type GroupListItem,
+  type GroupMember,
+  type SplitType,
+} from './queries';
+import type { SplitLine } from './splits';
+
+type ExpensesData = { expenses: Expense[]; pagination: { total: number } & Record<string, number> };
+type GroupsData = {
+  groups: GroupListItem[];
+  pagination: { total: number } & Record<string, number>;
+};
+
+/** Roll back to what the cache held before an optimistic write. */
+type Snapshot = [readonly unknown[], unknown][];
+
+async function snapshotOf(
+  queryClient: QueryClient,
+  keys: (readonly unknown[])[],
+): Promise<Snapshot> {
+  await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey, exact: true })));
+  return keys.map((key) => [key, queryClient.getQueryData(key)]);
+}
+
+function restore(queryClient: QueryClient, snapshot: Snapshot | undefined) {
+  for (const [key, data] of snapshot ?? []) queryClient.setQueryData(key, data);
+}
+
+/** Balances and the group's own views depend on expenses; refetch them all. */
+function refreshGroup(queryClient: QueryClient, groupId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['groups', groupId] }),
+    queryClient.invalidateQueries({ queryKey: ['balances'] }),
+  ]);
+}
+
+export type ExpenseDraft = {
+  groupId: string;
+  amount: number;
+  description: string;
+  /** ISO timestamp. */
+  expenseDate: string;
+  splitType: SplitType;
+  splits: SplitLine[];
+};
+
+type Actor = { id: string; name: string; email: string; image?: string | null };
+
+function toExpense(
+  draft: ExpenseDraft,
+  id: string,
+  payer: Actor,
+  members: GroupMember[],
+  base?: Expense,
+): Expense {
+  const now = new Date().toISOString();
+  return {
+    id,
+    createdAt: base?.createdAt ?? now,
+    updatedAt: now,
+    notes: base?.notes ?? null,
+    receiptUrl: base?.receiptUrl ?? null,
+    isRecurring: base?.isRecurring ?? false,
+    category: base?.category ?? 'other',
+    paidBy: base?.paidBy ?? payer.id,
+    payer: base?.payer ?? { ...payer, image: payer.image ?? null },
+    groupId: draft.groupId,
+    description: draft.description,
+    amount: draft.amount,
+    expenseDate: draft.expenseDate,
+    splitType: base?.splitType ?? draft.splitType,
+    splits: draft.splits.map((line) => {
+      const user = members.find((m) => m.userId === line.userId)?.user;
+      return {
+        id: `tmp-${line.userId}`,
+        expenseId: id,
+        userId: line.userId,
+        amount: line.amount,
+        percentage: line.percentage ?? null,
+        shares: line.shares ?? null,
+        user: {
+          id: line.userId,
+          name: user?.name ?? '',
+          email: user?.email ?? '',
+          image: user?.image ?? null,
+        },
+      };
+    }),
+  } as Expense;
+}
+
+function apiBody(draft: ExpenseDraft) {
+  return {
+    amount: draft.amount,
+    description: draft.description,
+    expenseDate: draft.expenseDate,
+    splits: draft.splits,
+  };
+}
+
+export function useCreateExpense() {
+  const queryClient = useQueryClient();
+  const t = useT();
+  return useMutation({
+    mutationFn: async ({ draft }: { draft: ExpenseDraft; payer: Actor; members: GroupMember[] }) =>
+      unwrap<Expense>(
+        await api.api.expenses.$post({
+          json: { ...apiBody(draft), groupId: draft.groupId, splitType: draft.splitType },
+        }),
+      ),
+    onMutate: async ({ draft, payer, members }) => {
+      const key = groupExpensesQuery(draft.groupId).queryKey;
+      const snapshot = await snapshotOf(queryClient, [key]);
+      queryClient.setQueryData<ExpensesData>(key, (old) =>
+        old
+          ? {
+              ...old,
+              expenses: [
+                toExpense(draft, `tmp-${crypto.randomUUID()}`, payer, members),
+                ...old.expenses,
+              ],
+            }
+          : old,
+      );
+      return { snapshot };
+    },
+    onSuccess: () => toast.success(t('expenseAdded')),
+    onError: (error, _vars, context) => {
+      restore(queryClient, context?.snapshot);
+      toast.error(errorMessage(error));
+    },
+    onSettled: (_data, _error, { draft }) => refreshGroup(queryClient, draft.groupId),
+  });
+}
+
+export function useUpdateExpense() {
+  const queryClient = useQueryClient();
+  const t = useT();
+  return useMutation({
+    mutationFn: async ({
+      expense,
+      draft,
+    }: {
+      expense: Expense;
+      draft: ExpenseDraft;
+      members: GroupMember[];
+    }) =>
+      unwrap<Expense>(
+        await api.api.expenses[':id'].$put({
+          param: { id: expense.id },
+          json: apiBody(draft),
+        }),
+      ),
+    onMutate: async ({ expense, draft, members }) => {
+      const key = groupExpensesQuery(expense.groupId).queryKey;
+      const snapshot = await snapshotOf(queryClient, [key]);
+      queryClient.setQueryData<ExpensesData>(key, (old) =>
+        old
+          ? {
+              ...old,
+              expenses: old.expenses.map((e) =>
+                e.id === expense.id ? toExpense(draft, e.id, e.payer, members, e) : e,
+              ),
+            }
+          : old,
+      );
+      return { snapshot };
+    },
+    onSuccess: () => toast.success(t('expenseUpdated')),
+    onError: (error, _vars, context) => {
+      restore(queryClient, context?.snapshot);
+      toast.error(errorMessage(error));
+    },
+    onSettled: (_data, _error, { expense }) => refreshGroup(queryClient, expense.groupId),
+  });
+}
+
+export function useDeleteExpense() {
+  const queryClient = useQueryClient();
+  const t = useT();
+  return useMutation({
+    mutationFn: async (expense: Expense) =>
+      unwrap<undefined>(await api.api.expenses[':id'].$delete({ param: { id: expense.id } })),
+    onMutate: async (expense) => {
+      const key = groupExpensesQuery(expense.groupId).queryKey;
+      const snapshot = await snapshotOf(queryClient, [key]);
+      queryClient.setQueryData<ExpensesData>(key, (old) =>
+        old ? { ...old, expenses: old.expenses.filter((e) => e.id !== expense.id) } : old,
+      );
+      return { snapshot };
+    },
+    onSuccess: () => toast.success(t('expenseDeleted')),
+    onError: (error, _vars, context) => {
+      restore(queryClient, context?.snapshot);
+      toast.error(errorMessage(error));
+    },
+    onSettled: (_data, _error, expense) => refreshGroup(queryClient, expense.groupId),
+  });
+}
+
+export function useCreateGroup(me: Actor | undefined) {
+  const queryClient = useQueryClient();
+  const t = useT();
+  const navigate = useNavigate();
+  return useMutation({
+    mutationFn: async (input: { name: string; description?: string }) =>
+      unwrap<{ id: string }>(await api.api.groups.$post({ json: input })),
+    onMutate: async (input) => {
+      const key = groupsQuery.queryKey;
+      const snapshot = await snapshotOf(queryClient, [key]);
+      if (me) {
+        const now = new Date().toISOString();
+        const id = `tmp-${crypto.randomUUID()}`;
+        const optimistic = {
+          id,
+          name: input.name,
+          description: input.description ?? null,
+          createdBy: me.id,
+          createdAt: now,
+          updatedAt: now,
+          members: [
+            {
+              id: `tmp-${me.id}`,
+              groupId: id,
+              userId: me.id,
+              role: 'admin',
+              joinedAt: now,
+              user: { id: me.id, name: me.name, email: me.email, image: me.image ?? null },
+            },
+          ],
+          creator: { id: me.id, name: me.name, email: me.email },
+        } as unknown as GroupListItem;
+        queryClient.setQueryData<GroupsData>(key, (old) =>
+          old ? { ...old, groups: [optimistic, ...old.groups] } : old,
+        );
+      }
+      return { snapshot };
+    },
+    onSuccess: async (group: { id: string }) => {
+      toast.success(t('groupCreated'));
+      await navigate({ to: '/groups/$groupId', params: { groupId: group.id } });
+    },
+    onError: (error, _vars, context) => {
+      restore(queryClient, context?.snapshot);
+      toast.error(errorMessage(error));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['groups'], exact: true }),
+  });
+}
+
+export function useRemoveMember(groupId: string) {
+  const queryClient = useQueryClient();
+  const t = useT();
+  return useMutation({
+    mutationFn: async (userId: string) =>
+      unwrap<undefined>(
+        await api.api.groups[':id'].members[':userId'].$delete({ param: { id: groupId, userId } }),
+      ),
+    onMutate: async (userId) => {
+      const key = groupQuery(groupId).queryKey;
+      const snapshot = await snapshotOf(queryClient, [key]);
+      queryClient.setQueryData<Group>(key, (old) =>
+        old ? { ...old, members: old.members.filter((m) => m.userId !== userId) } : old,
+      );
+      return { snapshot };
+    },
+    onSuccess: () => toast.success(t('memberRemoved')),
+    onError: (error, _vars, context) => {
+      restore(queryClient, context?.snapshot);
+      toast.error(errorMessage(error));
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['groups', groupId] }),
+        queryClient.invalidateQueries({ queryKey: ['groups'], exact: true }),
+        queryClient.invalidateQueries({ queryKey: ['balances'] }),
+      ]),
+  });
+}

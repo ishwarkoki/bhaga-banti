@@ -1,8 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { ChevronRight, Plus, UsersRound } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
-import { toast } from 'sonner';
 import { Avatar } from '@/components/avatar';
 import { Band, BandTitle, Page } from '@/components/band';
 import { EmptyState } from '@/components/empty-state';
@@ -14,10 +13,12 @@ import { Field, Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { RowsSkeleton } from '@/components/ui/skeleton';
 import { useT } from '@/i18n';
-import { apiFetch, errorMessage } from '@/lib/api';
-import type { Group } from '@/lib/contracts';
+import { errorMessage } from '@/lib/api';
+
 import { isPendingRoute } from '@/lib/query-client';
-import { groupsQuery, userTotalsQuery } from '@/lib/queries';
+import { useCreateGroup } from '@/lib/mutations';
+import { groupsQuery, userTotalsQuery, type GroupListItem } from '@/lib/queries';
+import { sessionQuery } from '@/lib/session';
 
 type Search = { new?: boolean };
 
@@ -102,7 +103,7 @@ function Groups() {
   );
 }
 
-function GroupRow({ group, balance }: { group: Group; balance?: number }) {
+function GroupRow({ group, balance }: { group: GroupListItem; balance?: number }) {
   const t = useT();
   const shown = group.members.slice(0, 2);
   return (
@@ -138,32 +139,19 @@ function GroupRow({ group, balance }: { group: Group; balance?: number }) {
 function CreateGroupForm({ onCreated }: { onCreated: () => void }) {
   const t = useT();
   const ids = useId();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const session = useQuery(sessionQuery);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-
-  const mutation = useMutation({
-    mutationFn: () =>
-      apiFetch<Group>('/api/groups', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: name.trim(),
-          ...(description.trim() ? { description: description.trim() } : {}),
-        }),
-      }),
-    onSuccess: async (group) => {
-      toast.success(t('groupCreated'));
-      await queryClient.invalidateQueries({ queryKey: ['groups'] });
-      onCreated();
-      if (group?.id) await navigate({ to: '/groups/$groupId', params: { groupId: group.id } });
-    },
-    onError: (error) => toast.error(errorMessage(error)),
-  });
+  const create = useCreateGroup(session.data?.user);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (name.trim() && !mutation.isPending) mutation.mutate();
+    if (!name.trim() || create.isPending) return;
+    create.mutate({
+      name: name.trim(),
+      ...(description.trim() ? { description: description.trim() } : {}),
+    });
+    onCreated();
   }
 
   return (
@@ -187,7 +175,7 @@ function CreateGroupForm({ onCreated }: { onCreated: () => void }) {
           maxLength={1000}
         />
       </Field>
-      <Button type="submit" size="lg" disabled={!name.trim() || mutation.isPending}>
+      <Button type="submit" size="lg" disabled={!name.trim() || create.isPending}>
         {t('createGroup')}
       </Button>
     </form>

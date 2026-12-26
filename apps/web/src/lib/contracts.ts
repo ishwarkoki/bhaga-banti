@@ -4,41 +4,7 @@
  */
 export type UserSummary = { id: string; name: string; email: string; image?: string | null };
 
-export type GroupMember = {
-  id: string;
-  groupId: string;
-  userId: string;
-  role: 'admin' | 'member';
-  joinedAt: string;
-  user: UserSummary;
-};
-
-export type Group = {
-  id: string;
-  name: string;
-  description: string | null;
-  currency: string;
-  createdBy: string;
-  createdAt: string;
-  members: GroupMember[];
-};
-
 export type Pagination = { page: number; limit: number; total: number; totalPages: number };
-
-export type ExpenseSplit = { id: string; userId: string; amount: number; user: UserSummary };
-
-export type Expense = {
-  id: string;
-  groupId: string;
-  description: string;
-  amount: number;
-  category: string;
-  splitType: 'equal' | 'exact' | 'percentage' | 'shares';
-  expenseDate: string;
-  paidBy: string;
-  payer: UserSummary;
-  splits: ExpenseSplit[];
-};
 
 export type MemberBalance = {
   userId: string;
