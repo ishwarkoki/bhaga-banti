@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Download, Plus, ReceiptIndianRupee } from 'lucide-react';
+import { Download, Plus, ReceiptIndianRupee, Repeat } from 'lucide-react';
 import { useState } from 'react';
 import { useT } from '@/i18n';
 import { errorMessage } from '@/lib/api';
@@ -12,13 +12,15 @@ import { Avatar } from './avatar';
 import { EmptyState } from './empty-state';
 import { ErrorRow } from './error-row';
 import { ExpenseForm } from './expense-form';
+import { RecurringSection } from './group-recurring';
 import { PendingNotice } from './pending-notice';
+import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Sheet } from './ui/sheet';
 import { RowsSkeleton } from './ui/skeleton';
 
-/** The Expenses tab: newest first; a row opens its detail (edit/delete for payer or admin). */
-export function ExpensesTab({ groupId, meId }: { groupId: string; meId?: string }) {
+/** The expense list: newest first; a row opens its detail (edit/delete for payer or admin). */
+function ExpensesList({ groupId, meId }: { groupId: string; meId?: string }) {
   const t = useT();
   const { openAddExpense } = useAddExpense();
   const expenses = useQuery(groupExpensesQuery(groupId));
@@ -84,7 +86,15 @@ export function ExpensesTab({ groupId, meId }: { groupId: string; meId?: string 
                   </span>
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">{expense.description}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-medium">{expense.description}</span>
+                    {expense.recurringExpenseId ? (
+                      <Badge className="shrink-0">
+                        <Repeat aria-hidden="true" className="size-3" />
+                        {t('repeatsMarker')}
+                      </Badge>
+                    ) : null}
+                  </span>
                   <span className="truncate text-sm text-kajal-muted">
                     {t('paidFor', { name: paidByMe ? t('you') : expense.payer.name })}
                     {myShare !== undefined && !paidByMe
@@ -212,5 +222,15 @@ function ExpenseDetailSheet({
         </div>
       ) : null}
     </Sheet>
+  );
+}
+
+/** The Expenses tab: recurring templates (when any) above the list. */
+export function ExpensesTab({ groupId, meId }: { groupId: string; meId?: string }) {
+  return (
+    <>
+      <RecurringSection groupId={groupId} meId={meId} />
+      <ExpensesList groupId={groupId} meId={meId} />
+    </>
   );
 }

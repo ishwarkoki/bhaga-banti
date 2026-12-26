@@ -29,6 +29,14 @@ export function formatDate(iso: string, locale = 'en-IN'): string {
   return new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 }
 
+/** A plain `YYYY-MM-DD` calendar date as "31 Jan" (no timezone shift). */
+export function formatCalendarDate(date: string, locale = 'en-IN'): string {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return (

@@ -29,6 +29,10 @@ type ExpenseListResponse = InferResponseType<
   (typeof api.api.expenses.group)[':groupId']['$get'],
   200
 >;
+type RecurringListResponse = InferResponseType<
+  (typeof api.api.groups)[':groupId']['recurring']['$get'],
+  200
+>;
 type ActivityResponse = InferResponseType<typeof api.api.activity.$get, 200>;
 
 export type Group = GroupResponse['data'];
@@ -42,6 +46,7 @@ export type GroupListItem = GroupListResponse['data']['groups'][number];
 export type Expense = ExpenseListResponse['data']['expenses'][number];
 export type ExpenseSplit = Expense['splits'][number];
 export type SplitType = Expense['splitType'];
+export type RecurringExpense = RecurringListResponse['data']['recurring'][number];
 export type Activity = ActivityResponse['data']['activities'][number];
 export type ActivityPage = ActivityResponse['data'];
 
@@ -132,4 +137,14 @@ export const groupInvitesQuery = (groupId: string) =>
     queryKey: ['groups', groupId, 'invites'],
     queryFn: () => apiFetch<GroupInvite[]>(`/api/groups/${groupId}/invites`),
     retry: false,
+  });
+
+/** Recurring templates of a group (any member can read; the API limits changes). */
+export const groupRecurringQuery = (groupId: string) =>
+  queryOptions({
+    queryKey: ['groups', groupId, 'recurring'],
+    queryFn: async () =>
+      unwrap<{ recurring: RecurringExpense[] }>(
+        await api.api.groups[':groupId'].recurring.$get({ param: { groupId } }),
+      ),
   });

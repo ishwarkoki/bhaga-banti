@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { firstIndexOnOrAfter, occurrenceDate, todayIn } from '@bhaga/shared/recurrence';
 import { Check, UsersRound } from 'lucide-react';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useT, type MessageKey } from '@/i18n';
 import { cn } from '@/lib/cn';
-import { formatINR, formatINRAbs } from '@/lib/format';
-import { useCreateExpense, useUpdateExpense } from '@/lib/mutations';
+import { formatCalendarDate, formatINR, formatINRAbs } from '@/lib/format';
+import { useCreateExpense, useCreateRecurring, useUpdateExpense } from '@/lib/mutations';
 import { groupsQuery, type Expense, type GroupListItem } from '@/lib/queries';
 import { sessionQuery } from '@/lib/session';
 import { computeSplits, parseDecimal, sanitizeDecimal, type SplitType } from '@/lib/splits';
@@ -20,6 +21,16 @@ const SPLIT_TYPES: { id: SplitType; label: MessageKey }[] = [
   { id: 'exact', label: 'splitExact' },
   { id: 'percentage', label: 'splitPercentage' },
   { id: 'shares', label: 'splitShares' },
+];
+
+type Repeat = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+const REPEATS: { id: Repeat; label: MessageKey }[] = [
+  { id: 'none', label: 'repeatNone' },
+  { id: 'daily', label: 'freqDaily' },
+  { id: 'weekly', label: 'freqWeekly' },
+  { id: 'monthly', label: 'freqMonthly' },
+  { id: 'yearly', label: 'freqYearly' },
 ];
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -63,6 +74,7 @@ export function ExpenseForm({
   const me = session.data?.user;
   const create = useCreateExpense();
   const update = useUpdateExpense();
+  const createRecurring = useCreateRecurring();
   const editing = Boolean(expense);
 
   const [amountText, setAmountText] = useState(expense ? String(expense.amount) : '');
@@ -71,6 +83,8 @@ export function ExpenseForm({
   const [groupId, setGroupId] = useState<string | undefined>(expense?.groupId ?? initialGroupId);
   const [splitType, setSplitType] = useState<SplitType>(expense?.splitType ?? 'equal');
   const [paidBy, setPaidBy] = useState<string | undefined>(expense?.paidBy);
+  const [repeat, setRepeat] = useState<Repeat>('none');
+  const [endDate, setEndDate] = useState('');
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [excludedReady, setExcludedReady] = useState(!expense);
   const [valueTexts, setValueTexts] = useState<Record<string, string>>(() =>
@@ -97,8 +111,23 @@ export function ExpenseForm({
   const validAmount = amount > 0;
   const split = computeSplits(validAmount ? amount : 0, splitType, included, values);
   const canSubmit = Boolean(
-    group && me && validAmount && description.trim() && dateText && split.valid,
+    group &&
+    me &&
+    validAmount &&
+    description.trim() &&
+    dateText &&
+    split.valid &&
+    !(repeat !== 'none' && endDate && endDate < dateText),
   );
+  // The expense on `dateText` is recorded now, so the next one is occurrence 1 or later.
+  const nextRepeat =
+    repeat !== 'none' && dateText
+      ? (() => {
+          const index = firstIndexOnOrAfter(dateText, repeat, todayIn(), 1);
+          const date = occurrenceDate(dateText, repeat, index);
+          return endDate && date > endDate ? null : date;
+        })()
+      : null;
   const pending = create.isPending || update.isPending;
 
   if (groups.isPending) {
@@ -146,7 +175,24 @@ export function ExpenseForm({
     };
     // Toasts and rollback live in the mutation hooks: this form unmounts straight away.
     if (expense) update.mutate({ expense, draft, members });
-    else create.mutate({ draft, payer: me, members });
+    else if (repeat !== 'none') {
+      // The sheet closes at once; the template follows once the first expense is saved. If it
+      // fails the expense stays and the hook's toast says the repeat was not set up.
+      const recurrence = {
+        groupId: draft.groupId,
+        amount: draft.amount,
+        description: draft.description,
+        splitType: draft.splitType,
+        splits: draft.splits,
+        frequency: repeat,
+        startDate: dateText,
+        ...(endDate && { endDate }),
+      };
+      create
+        .mutateAsync({ draft, payer: me, members })
+        .then(() => createRecurring.mutateAsync(recurrence))
+        .catch(() => undefined); // both mutations already toast their own error
+    } else create.mutate({ draft, payer: me, members });
     onDone();
   }
 
@@ -352,6 +398,38 @@ export function ExpenseForm({
             ) : null}
           </fieldset>
         </>
+      ) : null}
+
+      {!editing ? (
+        <fieldset className="flex min-w-0 flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">{t('repeat')}</legend>
+          <div className="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5">
+            {REPEATS.map((r) => (
+              <Chip key={r.id} selected={repeat === r.id} onClick={() => setRepeat(r.id)}>
+                {t(r.label)}
+              </Chip>
+            ))}
+          </div>
+          {repeat !== 'none' ? (
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`${ids}-end`}>{t('repeatEnds')}</Label>
+                <Input
+                  id={`${ids}-end`}
+                  type="date"
+                  value={endDate}
+                  min={dateText}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+              </div>
+              {nextRepeat ? (
+                <p className="text-sm font-medium text-kajal-muted">
+                  {t('repeatNext', { date: formatCalendarDate(nextRepeat) })}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </fieldset>
       ) : null}
 
       <Button type="submit" variant="primary" size="lg" disabled={!canSubmit || pending}>

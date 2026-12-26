@@ -6,12 +6,14 @@ import { api, errorMessage, unwrap } from './api';
 import {
   groupExpensesQuery,
   groupQuery,
+  groupRecurringQuery,
   groupsQuery,
   meQuery,
   type Expense,
   type Group,
   type GroupListItem,
   type ExpenseMember,
+  type RecurringExpense,
   type Me,
   type SplitType,
 } from './queries';
@@ -365,5 +367,96 @@ export function useUpdateProfile({ silent = false }: { silent?: boolean } = {}) 
       restore(queryClient, context?.snapshot);
       toast.error(errorMessage(error));
     },
+  });
+}
+
+export type RecurrenceDraft = {
+  groupId: string;
+  amount: number;
+  description: string;
+  splitType: SplitType;
+  splits: SplitLine[];
+  frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  /** `YYYY-MM-DD`: the schedule anchor (the date of the expense just recorded). */
+  startDate: string;
+  endDate?: string;
+  category?: string;
+};
+
+/**
+ * Creates a recurring template. A template that starts today records an expense at once, so
+ * the group's expenses, balances and activity are refreshed too. The only caller sets it up
+ * after the first expense was saved, so a failure says exactly that.
+ */
+export function useCreateRecurring() {
+  const queryClient = useQueryClient();
+  const t = useT();
+  return useMutation({
+    mutationFn: async (draft: RecurrenceDraft) =>
+      unwrap<RecurringExpense>(
+        await api.api.groups[':groupId'].recurring.$post({
+          param: { groupId: draft.groupId },
+          json: {
+            amount: draft.amount,
+            description: draft.description,
+            category: (draft.category ?? 'other') as 'other',
+            splitType: draft.splitType,
+            splits: draft.splits,
+            frequency: draft.frequency,
+            startDate: draft.startDate,
+            ...(draft.endDate && { endDate: draft.endDate }),
+            skipStart: true,
+          },
+        }),
+      ),
+    onSuccess: () => toast.success(t('recurringCreated')),
+    onError: (error) =>
+      toast.error(t('recurringCreateFailed', { reason: errorMessage(error) }), { duration: 8000 }),
+    onSettled: (_data, _error, draft) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: groupRecurringQuery(draft.groupId).queryKey }),
+        refreshGroup(queryClient, draft.groupId),
+        queryClient.invalidateQueries({ queryKey: ['activity'] }),
+      ]),
+  });
+}
+
+function refreshRecurring(queryClient: QueryClient, groupId: string) {
+  return queryClient.invalidateQueries({ queryKey: groupRecurringQuery(groupId).queryKey });
+}
+
+/** Pause (true) or resume (false) a template. */
+export function useSetRecurringPaused(groupId: string) {
+  const queryClient = useQueryClient();
+  const t = useT();
+  return useMutation({
+    mutationFn: async ({ id, paused }: { id: string; paused: boolean }) => {
+      const param = { groupId, id };
+      return unwrap<RecurringExpense>(
+        paused
+          ? await api.api.groups[':groupId'].recurring[':id'].pause.$post({ param })
+          : await api.api.groups[':groupId'].recurring[':id'].pause.$delete({ param }),
+      );
+    },
+    onSuccess: (_data, { paused }) =>
+      toast.success(t(paused ? 'recurringPausedToast' : 'recurringResumedToast')),
+    onError: (error) => toast.error(errorMessage(error)),
+    // Resuming can record missed runs, so refresh expenses and balances as well.
+    onSettled: () =>
+      Promise.all([refreshRecurring(queryClient, groupId), refreshGroup(queryClient, groupId)]),
+  });
+}
+
+export function useDeleteRecurring(groupId: string) {
+  const queryClient = useQueryClient();
+  const t = useT();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      unwrap<undefined>(
+        await api.api.groups[':groupId'].recurring[':id'].$delete({ param: { groupId, id } }),
+      ),
+    onSuccess: () => toast.success(t('recurringDeletedToast')),
+    onError: (error) => toast.error(errorMessage(error)),
+    onSettled: () => refreshRecurring(queryClient, groupId),
   });
 }
