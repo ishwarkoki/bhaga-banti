@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   UNKNOWN_UUID,
@@ -9,6 +10,9 @@ import {
   isHono,
   seedSettlement,
   snap,
+  snapWithoutUpi,
+  getDb,
+  schema,
   verbs,
   type Client,
   type TestUser,
@@ -272,7 +276,21 @@ describe('GET /api/groups/:groupId/simplify', () => {
       amount: number;
     }[];
     expect(debts.every((d) => d.to.userId === alice.id && d.amount === 33.33)).toBe(true);
-    expect(snap(res)).toMatchSnapshot();
+    expect(snapWithoutUpi(res)).toMatchSnapshot();
+  });
+
+  // FIXED in Hono: each party carries the payer's/payee's nullable upiId.
+  it.skipIf(!isHono())('parties carry upiId (null when unset)', async () => {
+    await hundredThreeWays();
+    await getDb()
+      .update(schema.users)
+      .set({ upiId: 'alice@okhdfc' })
+      .where(eq(schema.users.id, alice.id));
+    const res = await http.get(`/api/groups/${groupId}/simplify`, alice.id);
+    for (const d of res.body.data.simplifiedDebts) {
+      expect(d.to.upiId).toBe('alice@okhdfc');
+      expect(d.from.upiId).toBeNull();
+    }
   });
 
   it('includes originalBalances identical to the balances endpoint', async () => {
@@ -317,7 +335,7 @@ describe('GET /api/groups/:groupId/simplify', () => {
     const res = await http.get(`/api/groups/${groupId}/simplify`, alice.id);
     expect(res.body.data.totalTransactions).toBe(1);
     expect(res.body.data.simplifiedDebts[0].from.userId).toBe(carol.id);
-    expect(snap(res)).toMatchSnapshot();
+    expect(snapWithoutUpi(res)).toMatchSnapshot();
   });
 
   it('empty group -> no debts', async () => {

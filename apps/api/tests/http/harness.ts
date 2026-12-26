@@ -449,3 +449,23 @@ export async function seedGroup(
   label(groupId, `group:${tag}`);
   return groupId;
 }
+
+/**
+ * FIXED in Hono: group members and simplified-debt parties carry a nullable `upiId`
+ * (Express omits it). On Hono this asserts the key is present, then drops it so the
+ * Express-recorded snapshot still guards everything else.
+ */
+export function snapWithoutUpi(res: ClientResponse) {
+  if (isHono()) {
+    const data = res.body?.data;
+    const parties: Record<string, unknown>[] = [
+      ...(data?.members ?? []).map((m: { user: Record<string, unknown> }) => m.user),
+      ...(data?.simplifiedDebts ?? []).flatMap((d: { from: object; to: object }) => [d.from, d.to]),
+    ];
+    for (const party of parties) {
+      if (!('upiId' in party)) throw new Error('Hono party must carry upiId');
+      delete party.upiId;
+    }
+  }
+  return snap(res);
+}

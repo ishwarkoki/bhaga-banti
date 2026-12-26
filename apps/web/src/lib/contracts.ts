@@ -7,9 +7,10 @@ export type UserSummary = {
   name: string;
   email: string;
   image?: string | null;
-  /** TODO(api): the API does not return the payee's UPI ID in group payloads yet. */
-  upiId?: string | null;
 };
+
+/** A payer/payee in simplified debts; `upiId` is the payee's UPI handle when they set one. */
+export type DebtParty = UserSummary & { userId: string; upiId: string | null };
 
 export type Pagination = { page: number; limit: number; total: number; totalPages: number };
 
@@ -30,8 +31,8 @@ export type GroupBalances = {
 
 export type SimplifiedDebts = GroupBalances & {
   simplifiedDebts: {
-    from: UserSummary & { userId: string };
-    to: UserSummary & { userId: string };
+    from: DebtParty;
+    to: DebtParty;
     amount: number;
   }[];
   totalTransactions: number;
