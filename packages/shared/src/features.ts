@@ -158,8 +158,15 @@ export const FEATURES: readonly Feature[] = [
     id: 'recurring-expenses',
     label: 'Recurring expenses',
     description: 'Rent, maid, internet: add once, repeat every month.',
-    status: 'planned',
-    apiRoutes: [],
+    status: 'beta',
+    apiRoutes: [
+      'GET /api/groups/:groupId/recurring',
+      'POST /api/groups/:groupId/recurring',
+      'PUT /api/groups/:groupId/recurring/:id',
+      'DELETE /api/groups/:groupId/recurring/:id',
+      'POST /api/groups/:groupId/recurring/:id/pause',
+      'DELETE /api/groups/:groupId/recurring/:id/pause',
+    ],
   },
   {
     id: 'push-notifications',

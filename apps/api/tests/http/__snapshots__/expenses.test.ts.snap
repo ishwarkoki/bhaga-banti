@@ -82,6 +82,7 @@ exports[`GET /api/expenses/:id > returns the expense with payer, splits and grou
       "id": "<expense:dinner>",
       "isRecurring": "false",
       "notes": null,
+      "occurrenceDate": null,
       "paidBy": "<user:alice>",
       "payer": {
         "email": "alice@example.com",
@@ -90,6 +91,7 @@ exports[`GET /api/expenses/:id > returns the expense with payer, splits and grou
         "name": "Alice",
       },
       "receiptUrl": null,
+      "recurringExpenseId": null,
       "splitType": "equal",
       "splits": [
         {
@@ -234,6 +236,7 @@ exports[`GET /api/expenses/group/:groupId > lists newest expenseDate first, with
           "id": "<expense:newer>",
           "isRecurring": "false",
           "notes": null,
+          "occurrenceDate": null,
           "paidBy": "<user:bob>",
           "payer": {
             "email": "bob@example.com",
@@ -242,6 +245,7 @@ exports[`GET /api/expenses/group/:groupId > lists newest expenseDate first, with
             "name": "Bob",
           },
           "receiptUrl": null,
+          "recurringExpenseId": null,
           "splitType": "equal",
           "splits": [
             {
@@ -272,6 +276,7 @@ exports[`GET /api/expenses/group/:groupId > lists newest expenseDate first, with
           "id": "<expense:older>",
           "isRecurring": "false",
           "notes": null,
+          "occurrenceDate": null,
           "paidBy": "<user:alice>",
           "payer": {
             "email": "alice@example.com",
@@ -280,6 +285,7 @@ exports[`GET /api/expenses/group/:groupId > lists newest expenseDate first, with
             "name": "Alice",
           },
           "receiptUrl": null,
+          "recurringExpenseId": null,
           "splitType": "equal",
           "splits": [
             {
@@ -471,6 +477,7 @@ exports[`PUT /api/expenses/:id > replaces splits when provided and validates the
       "id": "<expense:dinner>",
       "isRecurring": "false",
       "notes": null,
+      "occurrenceDate": null,
       "paidBy": "<user:bob>",
       "payer": {
         "email": "bob@example.com",
@@ -479,6 +486,7 @@ exports[`PUT /api/expenses/:id > replaces splits when provided and validates the
         "name": "Bob",
       },
       "receiptUrl": null,
+      "recurringExpenseId": null,
       "splitType": "equal",
       "splits": [
         {
@@ -553,6 +561,7 @@ exports[`PUT /api/expenses/:id > the payer can update scalar fields 1`] = `
       "id": "<expense:dinner>",
       "isRecurring": "false",
       "notes": "n",
+      "occurrenceDate": null,
       "paidBy": "<user:bob>",
       "payer": {
         "email": "bob@example.com",
@@ -561,6 +570,7 @@ exports[`PUT /api/expenses/:id > the payer can update scalar fields 1`] = `
         "name": "Bob",
       },
       "receiptUrl": null,
+      "recurringExpenseId": null,
       "splitType": "equal",
       "splits": [
         {

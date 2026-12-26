@@ -15,12 +15,18 @@ import { AppError } from '../errors.js';
 import { GroupService } from './group.service.js';
 
 type SplitInput = CreateExpenseInput['splits'][number];
+export type SplitUnits = {
+  userId: string;
+  amountPaise: number;
+  percentageBp: number | null;
+  sharesHundredths: number | null;
+};
 
 const userColumns = { id: true, name: true, email: true, image: true } as const;
 const byInsertion = { orderBy: sql`rowid` };
 
 /** Converts a rupee/percent/share number to its integer unit; >2 decimals is a 400, not a 500. */
-function toUnits(convert: (n: number) => number, value: number): number {
+export function toUnits(convert: (n: number) => number, value: number): number {
   try {
     return convert(value);
   } catch (err) {
@@ -30,15 +36,14 @@ function toUnits(convert: (n: number) => number, value: number): number {
 }
 
 /** Checks that split amounts add up to the total, in exact integer paise (1 paisa tolerance). */
-function assertSplitsMatch(splitPaise: number[], totalPaise: number) {
+export function assertSplitsMatch(splitPaise: number[], totalPaise: number) {
   const sum = splitPaise.reduce((acc, p) => acc + p, 0);
   if (Math.abs(sum - totalPaise) > 1) throw new AppError(ERROR_MESSAGES.INVALID_SPLIT, 400);
 }
 
-function splitRows(expenseId: string, splits: SplitInput[]) {
+/** Split inputs (rupees/percent/shares) -> DB units, without row ids. */
+export function splitUnits(splits: SplitInput[]): SplitUnits[] {
   return splits.map((split) => ({
-    id: crypto.randomUUID(),
-    expenseId,
     userId: split.userId,
     amountPaise: toUnits(toPaise, split.amount),
     percentageBp:
@@ -48,17 +53,39 @@ function splitRows(expenseId: string, splits: SplitInput[]) {
 }
 
 /** Equal split in integer paise; the leftover paise go to the first people (like splitEqual). */
-function splitEqualPaise(expenseId: string, userIds: string[], totalPaise: number) {
+export function equalSplitUnits(userIds: string[], totalPaise: number): SplitUnits[] {
   const base = Math.floor(totalPaise / userIds.length);
   const extra = totalPaise - base * userIds.length;
   return userIds.map((userId, i) => ({
-    id: crypto.randomUUID(),
-    expenseId,
     userId,
     amountPaise: base + (i < extra ? 1 : 0),
     percentageBp: null,
     sharesHundredths: null,
   }));
+}
+
+/** Attaches fresh row ids and the expense id to split units. */
+export function withSplitIds(expenseId: string, units: SplitUnits[]) {
+  return units.map((u) => ({ id: crypto.randomUUID(), expenseId, ...u }));
+}
+
+function splitRows(expenseId: string, splits: SplitInput[]) {
+  return withSplitIds(expenseId, splitUnits(splits));
+}
+
+function splitEqualPaise(expenseId: string, userIds: string[], totalPaise: number) {
+  return withSplitIds(expenseId, equalSplitUnits(userIds, totalPaise));
+}
+
+/** The expense insert plus its split rows (run inside one `db.batch`). */
+export function expenseInsertStatements(
+  values: typeof expenses.$inferInsert,
+  splits: SplitUnits[],
+) {
+  return [
+    db.insert(expenses).values(values),
+    db.insert(expenseSplits).values(withSplitIds(values.id as string, splits)),
+  ] as const;
 }
 
 type SplitRow = {
@@ -129,19 +156,21 @@ export class ExpenseService {
     await ExpenseService.assertUsersExist(rows.map((r) => r.userId));
 
     await db.batch([
-      db.insert(expenses).values({
-        id: expenseId,
-        groupId,
-        paidBy,
-        amountPaise: totalPaise,
-        description,
-        category,
-        expenseDate,
-        splitType,
-        notes: input.notes || null,
-        receiptUrl: input.receiptUrl || null,
-      }),
-      db.insert(expenseSplits).values(rows),
+      ...expenseInsertStatements(
+        {
+          id: expenseId,
+          groupId,
+          paidBy,
+          amountPaise: totalPaise,
+          description,
+          category,
+          expenseDate,
+          splitType,
+          notes: input.notes || null,
+          receiptUrl: input.receiptUrl || null,
+        },
+        rows,
+      ),
     ]);
 
     const [payer, members] = await Promise.all([
@@ -169,7 +198,7 @@ export class ExpenseService {
     };
   }
 
-  private static async assertUsersExist(userIds: string[]) {
+  static async assertUsersExist(userIds: string[]) {
     const unique = [...new Set(userIds)];
     const found = await db.select({ id: users.id }).from(users).where(inArray(users.id, unique));
     if (found.length !== unique.length) throw new AppError(ERROR_MESSAGES.USER_NOT_FOUND, 404);
