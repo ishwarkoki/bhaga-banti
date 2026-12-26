@@ -90,9 +90,28 @@ function Landing() {
       <footer className="bg-surface-sunk">
         <div className="mx-auto flex w-full max-w-content flex-col gap-3 px-4 py-8 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p className="text-sm text-kajal-muted">{t('madeInOdisha')}</p>
-          <Button asChild variant="link" size="inline" className="self-start sm:self-auto">
-            <Link to="/roadmap">{t('footerRoadmap')}</Link>
-          </Button>
+          <div className="flex flex-col gap-2 sm:items-end">
+            <Button asChild variant="link" size="inline" className="self-start sm:self-auto">
+              <Link to="/roadmap">{t('footerRoadmap')}</Link>
+            </Button>
+            <nav
+              aria-label={t('legalPrivacy')}
+              className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-kajal-muted"
+            >
+              <a
+                href="/privacy.html"
+                className="underline decoration-haldi decoration-2 underline-offset-4"
+              >
+                {t('legalPrivacy')}
+              </a>
+              <a
+                href="/terms.html"
+                className="underline decoration-haldi decoration-2 underline-offset-4"
+              >
+                {t('legalTerms')}
+              </a>
+            </nav>
+          </div>
         </div>
       </footer>
     </div>
