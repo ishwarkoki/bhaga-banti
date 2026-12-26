@@ -43,8 +43,8 @@ function initialValueTexts(expense: Expense | undefined): Record<string, string>
 }
 
 /**
- * Amount first, then what for, group, split. With `expense` it edits that expense (group
- * and split type are fixed: the API's update takes neither). The sheet closes at once;
+ * Amount first, then what for, group, split. With `expense` it edits that expense (the group
+ * is fixed; split type and payer can change, and the splits are always re-sent). The sheet closes at once;
  * the list updates optimistically and rolls back with a toast if the server refuses.
  */
 export function ExpenseForm({
@@ -70,6 +70,7 @@ export function ExpenseForm({
   const [dateText, setDateText] = useState(expense ? expense.expenseDate.slice(0, 10) : today());
   const [groupId, setGroupId] = useState<string | undefined>(expense?.groupId ?? initialGroupId);
   const [splitType, setSplitType] = useState<SplitType>(expense?.splitType ?? 'equal');
+  const [paidBy, setPaidBy] = useState<string | undefined>(expense?.paidBy);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [excludedReady, setExcludedReady] = useState(!expense);
   const [valueTexts, setValueTexts] = useState<Record<string, string>>(() =>
@@ -141,6 +142,7 @@ export function ExpenseForm({
       expenseDate: new Date(`${dateText}T12:00:00`).toISOString(),
       splitType,
       splits: split.lines,
+      ...(expense && { paidBy: paidBy ?? expense.paidBy }),
     };
     // Toasts and rollback live in the mutation hooks: this form unmounts straight away.
     if (expense) update.mutate({ expense, draft, members });
@@ -231,12 +233,26 @@ export function ExpenseForm({
 
       {group ? (
         <>
-          <p className="text-sm text-kajal-muted">
-            {t('paidBy')}{' '}
-            <strong className="font-semibold text-kajal">
-              {expense && expense.paidBy !== me?.id ? expense.payer.name : t('you')}
-            </strong>
-          </p>
+          {expense ? (
+            <fieldset className="flex min-w-0 flex-col gap-2">
+              <legend className="mb-2 text-sm font-medium">{t('paidBy')}</legend>
+              <div className="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5">
+                {members.map((m) => (
+                  <Chip
+                    key={m.userId}
+                    selected={m.userId === (paidBy ?? expense.paidBy)}
+                    onClick={() => setPaidBy(m.userId)}
+                  >
+                    {nameOf(m.userId)}
+                  </Chip>
+                ))}
+              </div>
+            </fieldset>
+          ) : (
+            <p className="text-sm text-kajal-muted">
+              {t('paidBy')} <strong className="font-semibold text-kajal">{t('you')}</strong>
+            </p>
+          )}
 
           <fieldset className="flex min-w-0 flex-col gap-3">
             <legend className="mb-2 text-sm font-medium">{t('splitHow')}</legend>
@@ -251,13 +267,12 @@ export function ExpenseForm({
                   type="button"
                   role="radio"
                   aria-checked={splitType === type.id}
-                  disabled={editing && splitType !== type.id}
                   onClick={() => {
                     setSplitType(type.id);
                     setValueTexts({});
                   }}
                   className={cn(
-                    'min-h-tap min-w-0 truncate rounded-[0.5rem] px-1 text-sm font-medium text-kajal-muted disabled:opacity-40',
+                    'min-h-tap min-w-0 truncate rounded-[0.5rem] px-1 text-sm font-medium text-kajal-muted',
                     splitType === type.id && 'bg-surface font-semibold text-kajal shadow-sm',
                   )}
                 >
@@ -265,7 +280,6 @@ export function ExpenseForm({
                 </button>
               ))}
             </div>
-            {editing ? <p className="text-xs text-kajal-muted">{t('splitLocked')}</p> : null}
 
             <ul className="divide-y divide-line" aria-live="polite">
               {members.map((m) => {

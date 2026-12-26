@@ -10,7 +10,7 @@ import {
   type Expense,
   type Group,
   type GroupListItem,
-  type GroupMember,
+  type ExpenseMember,
   type SplitType,
 } from './queries';
 import type { SplitLine } from './splits';
@@ -52,6 +52,8 @@ export type ExpenseDraft = {
   expenseDate: string;
   splitType: SplitType;
   splits: SplitLine[];
+  /** Edit only: the member who paid. The API ignores it on create (the caller pays). */
+  paidBy?: string;
 };
 
 type Actor = { id: string; name: string; email: string; image?: string | null };
@@ -60,10 +62,18 @@ function toExpense(
   draft: ExpenseDraft,
   id: string,
   payer: Actor,
-  members: GroupMember[],
+  members: ExpenseMember[],
   base?: Expense,
 ): Expense {
   const now = new Date().toISOString();
+  const paidById = draft.paidBy ?? base?.paidBy ?? payer.id;
+  const named = members.find((m) => m.userId === paidById)?.user;
+  const payerUser =
+    base && paidById === base.paidBy
+      ? base.payer
+      : named
+        ? { id: named.id, name: named.name, email: named.email, image: named.image }
+        : { ...payer, image: payer.image ?? null };
   return {
     id,
     createdAt: base?.createdAt ?? now,
@@ -72,13 +82,13 @@ function toExpense(
     receiptUrl: base?.receiptUrl ?? null,
     isRecurring: base?.isRecurring ?? false,
     category: base?.category ?? 'other',
-    paidBy: base?.paidBy ?? payer.id,
-    payer: base?.payer ?? { ...payer, image: payer.image ?? null },
+    paidBy: paidById,
+    payer: payerUser,
     groupId: draft.groupId,
     description: draft.description,
     amount: draft.amount,
     expenseDate: draft.expenseDate,
-    splitType: base?.splitType ?? draft.splitType,
+    splitType: draft.splitType,
     splits: draft.splits.map((line) => {
       const user = members.find((m) => m.userId === line.userId)?.user;
       return {
@@ -112,7 +122,13 @@ export function useCreateExpense() {
   const queryClient = useQueryClient();
   const t = useT();
   return useMutation({
-    mutationFn: async ({ draft }: { draft: ExpenseDraft; payer: Actor; members: GroupMember[] }) =>
+    mutationFn: async ({
+      draft,
+    }: {
+      draft: ExpenseDraft;
+      payer: Actor;
+      members: ExpenseMember[];
+    }) =>
       unwrap<Expense>(
         await api.api.expenses.$post({
           json: { ...apiBody(draft), groupId: draft.groupId, splitType: draft.splitType },
@@ -153,12 +169,16 @@ export function useUpdateExpense() {
     }: {
       expense: Expense;
       draft: ExpenseDraft;
-      members: GroupMember[];
+      members: ExpenseMember[];
     }) =>
       unwrap<Expense>(
         await api.api.expenses[':id'].$put({
           param: { id: expense.id },
-          json: apiBody(draft),
+          json: {
+            ...apiBody(draft),
+            splitType: draft.splitType,
+            ...(draft.paidBy && { paidBy: draft.paidBy }),
+          },
         }),
       ),
     onMutate: async ({ expense, draft, members }) => {

@@ -91,6 +91,9 @@ export const ERROR_MESSAGES = {
     'Amounts allow at most 2 decimal places / ପରିମାଣରେ ସର୍ବାଧିକ ୨ ଦଶମିକ ଅଙ୍କ ଅନୁମୋଦିତ',
   EXPENSE_NOT_FOUND: 'Expense not found / ଖର୍ଚ୍ଚ ମିଳୁନାହିଁ',
   INVALID_SPLIT: 'Invalid split amounts / ଅବୈଧ ବାଣ୍ଟିବାର ପରିମାଣ',
+  SPLITS_REQUIRED:
+    'Splits are required when the amount or split type changes / ପରିମାଣ କିମ୍ବା ବାଣ୍ଟିବା ପ୍ରକାର ବଦଳିଲେ ବାଣ୍ଟିବା ଆବଶ୍ୟକ',
+  PAYER_NOT_MEMBER: 'The payer must be a group member / ଦେଇଥିବା ବ୍ୟକ୍ତି ଗ୍ରୁପ୍ ର ସଦସ୍ୟ ହେବା ଆବଶ୍ୟକ',
 
   // Settlements
   INVALID_SETTLEMENT: 'Invalid settlement / ଅବୈଧ ନିଷ୍ପତ୍ତି',

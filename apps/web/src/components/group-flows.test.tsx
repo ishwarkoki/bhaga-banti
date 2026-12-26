@@ -213,8 +213,7 @@ describe('group detail', () => {
     const amount = within(dialog).getByLabelText('Amount');
     await ev.clear(amount);
     await ev.type(amount, '600');
-    // Split type is locked once saved.
-    expect(within(dialog).getByRole('radio', { name: 'Exact' })).toBeDisabled();
+    expect(within(dialog).getByRole('radio', { name: 'Exact' })).toBeEnabled();
     await ev.click(within(dialog).getByRole('button', { name: /Save changes/ }));
     await waitFor(() => expect(lastCall('PUT', '/api/expenses/e1')).toBeDefined());
     const body = lastCall('PUT', '/api/expenses/e1')!.body as {
@@ -223,6 +222,38 @@ describe('group detail', () => {
     };
     expect(body.amount).toBe(600);
     expect(body.splits.map((s) => s.amount)).toEqual([200, 200, 200]);
+  });
+
+  it('edits the split type and the payer, sending both', async () => {
+    renderApp(`/groups/${G1}`);
+    const ev = userEvent.setup();
+    await ev.click(await screen.findByRole('button', { name: /Dinner at Dalma/ }));
+    await ev.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit expense' });
+    const payer = within(dialog).getByRole('group', { name: 'Paid by' });
+    expect(within(payer).getByRole('button', { name: 'You' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await ev.click(within(payer).getByRole('button', { name: 'Biswa' }));
+    expect(within(payer).getByRole('button', { name: 'Biswa' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await ev.click(within(dialog).getByRole('radio', { name: 'Exact' }));
+    await ev.type(within(dialog).getByLabelText(/Asha|You/, { selector: 'input' }), '500');
+    await ev.type(within(dialog).getByLabelText(/Biswa/, { selector: 'input' }), '200');
+    await ev.type(within(dialog).getByLabelText(/Chinmay/, { selector: 'input' }), '200');
+    await ev.click(within(dialog).getByRole('button', { name: /Save changes/ }));
+    await waitFor(() => expect(lastCall('PUT', '/api/expenses/e1')).toBeDefined());
+    const body = lastCall('PUT', '/api/expenses/e1')!.body as {
+      splitType: string;
+      paidBy: string;
+      splits: { userId: string; amount: number }[];
+    };
+    expect(body.splitType).toBe('exact');
+    expect(body.paidBy).toBe(U2);
+    expect(body.splits.map((s) => s.amount)).toEqual([500, 200, 200]);
   });
 
   it('lets an admin remove a member but not themselves', async () => {
