@@ -1,5 +1,5 @@
 import { eq, inArray, sql } from 'drizzle-orm';
-import { expenses, groupMembers, groups, settlements, users } from '@bhaga/db/sqlite';
+import { expenses, groupMembers, groups, settlements, users } from '@bhaga/db';
 import { simplifyDebtsPaise } from '@bhaga/shared/calculations';
 import { fromPaise } from '@bhaga/shared/money';
 import { db } from '../db.js';

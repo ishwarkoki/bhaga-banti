@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { groupMembers, groups, invitations, users } from '@bhaga/db/sqlite';
+import { groupMembers, groups, invitations, users } from '@bhaga/db';
 import { ERROR_MESSAGES, INVITE_EXPIRY_DAYS, SUCCESS_MESSAGES } from '@bhaga/shared/constants';
 import { db } from '../db.js';
 import { AppError } from '../errors.js';

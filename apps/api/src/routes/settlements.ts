@@ -5,7 +5,7 @@ import {
   idParamSchema,
   paginationSchema,
 } from '@bhaga/shared/validators';
-import { users } from '@bhaga/db/sqlite';
+import { users } from '@bhaga/db';
 import { eq } from 'drizzle-orm';
 import { db } from '../db.js';
 import { sendEmail } from '../email.js';

@@ -1,5 +1,5 @@
 import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
-import { expenses, expenseSplits, groupMembers, users } from '@bhaga/db/sqlite';
+import { expenses, expenseSplits, groupMembers, users } from '@bhaga/db';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@bhaga/shared/constants';
 import {
   basisPointsToPercent,

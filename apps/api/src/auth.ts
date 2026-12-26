@@ -1,6 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import * as schema from '@bhaga/db/sqlite';
+import * as schema from '@bhaga/db';
 import type { Bindings } from './env.js';
 import type { Database } from './db.js';
 

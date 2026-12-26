@@ -1,5 +1,5 @@
 import { count, desc, eq, or, sql } from 'drizzle-orm';
-import { settlements } from '@bhaga/db/sqlite';
+import { settlements } from '@bhaga/db';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@bhaga/shared/constants';
 import { fromPaise, toPaise } from '@bhaga/shared/money';
 import type { CreateSettlementInput } from '@bhaga/shared/validators';

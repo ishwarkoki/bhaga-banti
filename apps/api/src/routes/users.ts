@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { eq } from 'drizzle-orm';
-import { users } from '@bhaga/db/sqlite';
+import { users } from '@bhaga/db';
 import { ERROR_MESSAGES } from '@bhaga/shared/constants';
 import { updateProfileSchema } from '@bhaga/shared/validators';
 import { db } from '../db.js';

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
-import * as schema from '@bhaga/db/sqlite';
+import * as schema from '@bhaga/db';
 
 export type Database = DrizzleD1Database<typeof schema>;
 

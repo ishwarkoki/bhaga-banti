@@ -1,5 +1,5 @@
 import { and, count, eq, sql } from 'drizzle-orm';
-import { groupMembers, groups, users } from '@bhaga/db/sqlite';
+import { groupMembers, groups, users } from '@bhaga/db';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@bhaga/shared/constants';
 import type { CreateGroupInput, UpdateGroupInput } from '@bhaga/shared/validators';
 import { db } from '../db.js';

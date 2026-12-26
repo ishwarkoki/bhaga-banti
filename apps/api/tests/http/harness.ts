@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
-import * as sqliteSchema from '@bhaga/db/sqlite';
+import * as sqliteSchema from '@bhaga/db';
 import { toPaise } from '@bhaga/shared/money';
 import type { Bindings } from '../../src/env.js';
 import { TEST_USER_HEADER, emailFailure, emails, settle, setSessionUserLookup } from './mocks.js';
