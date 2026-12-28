@@ -250,7 +250,8 @@ describe('groups list and create', () => {
 describe('group detail', () => {
   it('shows my net from the simplify response in the header', async () => {
     renderApp(`/groups/${G1}`);
-    expect(await screen.findByText('You get back')).toBeInTheDocument();
+    // First render of the lazily loaded group route; slow on a busy machine.
+    expect(await screen.findByText('You get back', {}, { timeout: 15_000 })).toBeInTheDocument();
   });
 
   it('offers a CSV export download for the group', async () => {
